@@ -1,0 +1,43 @@
+<div class="card">
+    <h3>📈 KPI Overview</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+        <!-- Cards ตาม Type -->
+        <div style="text-align: center; padding: 15px; background: #e8f4fd; border-radius: 8px;">
+            <div style="font-size: 1.5rem; font-weight: bold; color: #4e73df;" id="serviceExcellenceCount">0</div>
+            <div>Service Excellence</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background: #e8f6f3; border-radius: 8px;">
+            <div style="font-size: 1.5rem; font-weight: bold; color: #1cc88a;" id="governanceExcellenceCount">0</div>
+            <div>Governance Excellence</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background: #fff3cd; border-radius: 8px;">
+            <div style="font-size: 1.5rem; font-weight: bold; color: #f6c23e;" id="peopleExcellenceCount">0</div>
+            <div>People Excellence</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background: #e8f4fd; border-radius: 8px;">
+            <div style="font-size: 1.5rem; font-weight: bold; color: #36b9cc;" id="pppExcellenceCount">0</div>
+            <div>PP&P Excellence</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background: #f8d7da; border-radius: 8px;">
+            <div style="font-size: 1.5rem; font-weight: bold; color: #e74a3b;" id="otherTypeCount">0</div>
+            <div>Other Types</div>
+        </div>
+    </div>
+</div>
+
+<!-- เพิ่มส่วน Gauge Charts -->
+<div class="card">
+    <h3>📊 KPI Performance Dashboard</h3>
+    <!-- <p>แสดงประสิทธิภาพตัวชี้วัดตามประเภทด้วย Gauge Chart</p> -->
+    
+    <div id="kpiChartsLoading" style="text-align: center; padding: 20px;">
+        <div style="color: #4e73df; font-size: 2rem;">⏳</div>
+        <p>กำลังโหลดข้อมูลและสร้างกราฟ...</p>
+    </div>
+    
+    <div id="kpiChartsContainer" style="display: none;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 25px; margin-top: 20px;">
+            <!-- Gauge Charts จะถูกเพิ่มที่นี่โดย JavaScript -->
+        </div>
+    </div>
+</div>

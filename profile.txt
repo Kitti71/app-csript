@@ -1,0 +1,109 @@
+<div class="card">
+    <h2>👤 User Profile</h2>
+    <p>จัดการข้อมูลผู้ใช้และตั้งค่าบัญชี</p>
+    
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px; margin: 20px 0;">
+        <!-- Profile Picture -->
+        <div style="text-align: center;">
+            <div class="profile-avatar" style="width: 120px; height: 120px; background: #4e73df; border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem;">
+                👤
+            </div>
+            <button class="btn-info" style="width: 100%;">เปลี่ยนรูปโปรไฟล์</button>
+            
+            <!-- Profile Info Display -->
+            <div style="margin-top: 20px; text-align: left;">
+                <h4>ข้อมูลบัญชี</h4>
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                    <div style="margin-bottom: 10px;">
+                        <strong>ชื่อ:</strong> <span id="profileDisplayName">-</span>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <strong>อีเมล:</strong> <span id="profileDisplayEmail">-</span>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <strong>ตำแหน่ง:</strong> <span id="profileDisplayPosition">-</span>
+                    </div>
+                    <div>
+                        <strong>สิทธิ์:</strong> <span id="profileDisplayRole">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Profile Information Form -->
+        <div>
+            <h3>แก้ไขข้อมูลส่วนตัว</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label><strong>ชื่อ:</strong></label>
+                    <input type="text" id="profileName" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                </div>
+                <div>
+                    <label><strong>นามสกุล:</strong></label>
+                    <input type="text" id="profileLastName" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <label><strong>อีเมล:</strong></label>
+                <input type="email" id="profileEmail" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" readonly>
+                <small style="color: #6c757d;">ไม่สามารถเปลี่ยนอีเมลได้</small>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <label><strong>ตำแหน่ง:</strong></label>
+                <input type="text" id="profilePosition" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <button class="btn-success" onclick="updateProfile()">💾 บันทึกการเปลี่ยนแปลง</button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h3>สถิติการใช้งาน</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+        <div style="text-align: center; padding: 15px; background: #e8f4fd; border-radius: 8px;">
+            <div style="font-size: 1.5rem; font-weight: bold; color: #4e73df;" id="loginDays">0</div>
+            <div>เข้าระบบ (วัน)</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background: #e8f6f3; border-radius: 8px;">
+            <div style="font-size: 1.5rem; font-weight: bold; color: #1cc88a;" id="managedKPIs">0</div>
+            <div>KPI ที่ดูแล</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background: #fef5e8; border-radius: 8px;">
+            <div style="font-size: 1.5rem; font-weight: bold; color: #f6c23e;" id="successRate">0%</div>
+            <div>ความสำเร็จ</div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ฟังก์ชันอัพเดทโปรไฟล์
+function updateProfile() {
+    const userData = {
+        name: document.getElementById('profileName').value,
+        lastName: document.getElementById('profileLastName').value,
+        position: document.getElementById('profilePosition').value
+    };
+    
+    if (!userData.name || !userData.lastName) {
+        alert('กรุณากรอกชื่อและนามสกุล');
+        return;
+    }
+    
+    google.script.run
+        .withSuccessHandler(function(result) {
+            if (result.success) {
+                alert('✅ อัพเดทโปรไฟล์เรียบร้อยแล้ว');
+                loadProfileData(); // โหลดข้อมูลใหม่
+            } else {
+                alert('❌ ไม่สามารถอัพเดทโปรไฟล์ได้: ' + result.error);
+            }
+        })
+        .withFailureHandler(function(error) {
+            alert('❌ เกิดข้อผิดพลาด: ' + error);
+        })
+        .updateUserProfile(userData);
+}
+</script>

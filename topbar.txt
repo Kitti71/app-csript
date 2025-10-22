@@ -1,0 +1,9 @@
+<nav id="topbar">
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <h3>KPI Management System</h3>
+    <div class="user-menu">
+        <span id="userName">ผู้ใช้ทั่วไป</span>
+        <button onclick="showRegisterPopup()" class="register-btn">📝 สมัครสมาชิก</button>
+        <button onclick="showLoginPopup('dashboard')" class="login-btn">🔐 ล็อกอิน</button>
+    </div>
+</nav>

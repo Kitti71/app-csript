@@ -1,0 +1,2965 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<script>
+    // Page Navigation
+    function showPage(pageName) {
+        console.log('Switching to page:', pageName);
+        
+        // Hide all pages
+        document.querySelectorAll('.page').forEach(page => {
+            page.classList.remove('active');
+        });
+        
+        // Show selected page
+        document.getElementById(pageName).classList.add('active');
+        
+        // Update active menu item
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        event.currentTarget.classList.add('active');
+        
+        // On mobile, close sidebar after selection
+        if (window.innerWidth <= 768) {
+            toggleSidebar();
+        }
+    }
+
+ // แก้ไขฟังก์ชัน toggleSidebar ใน javascript.html
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const isMobile = window.innerWidth <= 768;
+    
+    if (isMobile) {
+        // ในโหมดมือถือ ให้สร้าง overlay
+        let overlay = document.getElementById('sidebarOverlay');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'sidebarOverlay';
+            overlay.className = 'sidebar-overlay';
+            overlay.onclick = toggleSidebar;
+            document.body.appendChild(overlay);
+        }
+        
+        sidebar.classList.toggle('active');
+        overlay.classList.toggle('active');
+        
+        // ป้องกันการ scroll ด้านหลัง
+        document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+    } else {
+        // ในโหมด desktop
+        sidebar.classList.toggle('active');
+    }
+}
+
+// ปิด sidebar เมื่อ resize หน้าต่าง
+window.addEventListener('resize', function() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    
+    if (window.innerWidth > 768) {
+        sidebar.classList.remove('active');
+        if (overlay) {
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    }
+});
+
+    // Dashboard Functions
+    function testServer() {
+        $('#dashboardResult').html('<div class="result-box info">🔄 Connecting to server...</div>');
+        
+        google.script.run
+            .withSuccessHandler(function(data) {
+                $('#dashboardResult').html(`
+                    <div class="result-box success">
+                        <strong>✅ Server Connected!</strong><br>
+                        Message: ${data.message}<br>
+                        User: ${data.user}<br>
+                        Time: ${data.timestamp}
+                    </div>
+                `);
+            })
+            .withFailureHandler(function(error) {
+                $('#dashboardResult').html(`
+                    <div class="result-box error">
+                        <strong>❌ Connection Failed</strong><br>
+                        ${error}
+                    </div>
+                `);
+            })
+            .getWelcomeMessage();
+    }
+
+    function showTime() {
+        const now = new Date().toLocaleString();
+        $('#dashboardResult').html(`
+            <div class="result-box info">
+                <strong>🕒 Current Time:</strong> ${now}
+            </div>
+        `);
+    }
+
+    function simulateData() {
+        $('#dashboardResult').html('<div class="result-box info">📊 Loading simulated data...</div>');
+        
+        setTimeout(() => {
+            $('#dashboardResult').html(`
+                <div class="result-box success">
+                    <strong>✅ Data Loaded!</strong><br>
+                    Simulated 150 records<br>
+                    Last updated: ${new Date().toLocaleTimeString()}
+                </div>
+            `);
+        }, 1000);
+    }
+
+    // KPI Functions
+function loadKPIData() {
+    console.log('🚀 loadKPIData called');
+    
+    $('#kpiLoading').show();
+    $('#kpiTableContainer').html('<div>กำลังโหลด...</div>');
+
+    google.script.run
+        .withSuccessHandler(function(result) {
+            console.log('📦 KPI Data Received:', result);
+            $('#kpiLoading').hide();
+            
+            if (result.success) {
+                console.log('✅ Displaying KPI table with', result.data.length, 'rows');
+                displayKPITable(result.data);
+                updateKPISummary(result.data);
+                onKPIPageLoad(); // เรียกตรวจสอบหลังโหลด
+            } else {
+                $('#kpiTableContainer').html(`
+                    <div class="result-box error">
+                        <strong>❌ ไม่สามารถโหลดข้อมูลได้</strong><br>
+                        ${result.error}
+                    </div>
+                `);
+            }
+        })
+        .withFailureHandler(function(error) {
+            console.error('❌ KPI Load Error:', error);
+            $('#kpiLoading').hide();
+            $('#kpiTableContainer').html(`
+                <div class="result-box error">
+                    <strong>❌ เกิดข้อผิดพลาด</strong><br>
+                    ${error}
+                </div>
+            `);
+        })
+        .getKPIData();
+}
+
+
+// แก้ไขส่วนแสดงตาราง - เพิ่ม debug mode
+// แทนที่ฟังก์ชัน displayKPITable ด้วยเวอร์ชันใหม่
+function displayKPITable(data) {
+  console.log('🔄 Using NEW displayKPITable function');
+  console.log('Data received:', data.length, 'rows');
+  
+  if (!data || data.length === 0) {
+    $('#kpiTableContainer').html('<div class="result-box info">ไม่พบข้อมูลตัวชี้วัด</div>');
+    return;
+  }
+  
+  let html = `
+    <div style="margin-bottom: 15px;">
+      <button onclick="toggleDebugMode()" class="btn-info" style="font-size: 0.8rem;">
+        🐛 โหมด Debug
+      </button>
+      <span id="debugStatus" style="margin-left: 10px; font-size: 0.8rem; color: #6c757d;">
+        โหมดปกติ
+      </span>
+    </div>
+    <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; font-size: 0.9rem;" id="kpiTable">
+      <thead>
+        <tr style="background: #4e73df; color: white;">
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">ID</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">KPI Name</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Type</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Target</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Current Value</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Status</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">Responsible</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  
+  data.forEach((row, index) => {
+    const kpiId = row[0] || '';
+    const status = row[8] || '';
+    const responsibleUser = row[9] || '';
+    
+    // กำหนดสีสถานะ
+    let statusColor = '#6c757d';
+    if (status === 'Active') statusColor = '#1cc88a';
+    else if (status === 'Completed') statusColor = '#36b9cc';
+    else if (status === 'At Risk') statusColor = '#f6c23e';
+    else if (status === 'Delayed') statusColor = '#e74a3b';
+    
+    html += `
+      <tr style="border-bottom: 1px solid #eee; ${index % 2 === 0 ? 'background: #f8f9fa;' : ''}">
+        <td style="padding: 8px; border: 1px solid #ddd;">${kpiId}</td>
+        <td style="padding: 8px; border: 1px solid #ddd;"><strong>${row[3] || ''}</strong></td>
+        <td style="padding: 8px; border: 1px solid #ddd;">${row[4] || ''}</td>
+        
+        <!-- Target Cell -->
+        <td style="padding: 2px; border: 1px solid #ddd;">
+          <div class="editable-cell" data-kpi-id="${kpiId}" data-field="Target" data-original-value="${row[6] || ''}">
+            <div class="cell-value" style="padding: 6px 20px 6px 8px; font-weight: bold;">${row[6] || ''}</div>
+            <input type="number" class="edit-input" value="${row[6] || ''}" style="display: none;">
+            <span class="edit-indicator">✏️</span>
+          </div>
+        </td>
+        
+        <!-- Current Value Cell -->
+        <td style="padding: 2px; border: 1px solid #ddd;">
+          <div class="editable-cell" data-kpi-id="${kpiId}" data-field="CurrentValue" data-original-value="${row[7] || ''}">
+            <div class="cell-value" style="padding: 6px 20px 6px 8px; font-weight: bold;">${row[7] || ''}</div>
+            <input type="number" class="edit-input" value="${row[7] || ''}" style="display: none;">
+            <span class="edit-indicator">✏️</span>
+          </div>
+        </td>
+        
+        <!-- Status Cell -->
+        <td style="padding: 2px; border: 1px solid #ddd;">
+          <div class="editable-cell" data-kpi-id="${kpiId}" data-field="Status" data-original-value="${status}">
+            <div class="cell-value" style="padding: 6px 20px 6px 8px;">
+              <span style="background: ${statusColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                ${status}
+              </span>
+            </div>
+            <select class="status-select" style="display: none;">
+              <option value="Active" ${status === 'Active' ? 'selected' : ''}>Active</option>
+              <option value="Completed" ${status === 'Completed' ? 'selected' : ''}>Completed</option>
+              <option value="At Risk" ${status === 'At Risk' ? 'selected' : ''}>At Risk</option>
+              <option value="Delayed" ${status === 'Delayed' ? 'selected' : ''}>Delayed</option>
+            </select>
+            <span class="edit-indicator">✏️</span>
+          </div>
+        </td>
+        
+        <td style="padding: 8px; border: 1px solid #ddd;">${responsibleUser}</td>
+      </tr>
+    `;
+  });
+  
+  html += `</tbody></table>`;
+  $('#kpiTableContainer').html(html);
+  
+  console.log('✅ Table created with editable cells');
+  console.log('Editable cells:', document.querySelectorAll('.editable-cell').length);
+  
+  // ฟอร์ซแสดงไอคอนสำหรับทดสอบ
+  setTimeout(() => {
+    document.querySelectorAll('.edit-indicator').forEach(icon => {
+      icon.style.cssText = `
+        opacity: 1 !important;
+        background: #ffeb3b !important;
+        color: #333 !important;
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        font-size: 0.7rem;
+        padding: 2px 4px;
+        border-radius: 3px;
+        z-index: 10;
+      `;
+    });
+    console.log('🎨 Edit indicators forced visible');
+  }, 500);
+}
+
+// ฟังก์ชันโหมด Debug
+function toggleDebugMode() {
+  const table = document.getElementById('kpiTable');
+  const debugStatus = document.getElementById('debugStatus');
+  
+  if (table.classList.contains('debug-mode')) {
+    table.classList.remove('debug-mode');
+    debugStatus.textContent = 'โหมดปกติ';
+    debugStatus.style.color = '#6c757d';
+  } else {
+    table.classList.add('debug-mode');
+    debugStatus.textContent = 'โหมด Debug - แสดงไอคอนแก้ไขทั้งหมด';
+    debugStatus.style.color = '#e74a3b';
+  }
+}
+
+console.log('✅ NEW displayKPITable function loaded');
+
+// ฟังก์ชันโหมด Debug
+function toggleDebugMode() {
+  const table = document.getElementById('kpiTable');
+  const debugStatus = document.getElementById('debugStatus');
+  
+  if (table.classList.contains('debug-mode')) {
+    table.classList.remove('debug-mode');
+    debugStatus.textContent = 'โหมดปกติ';
+    debugStatus.style.color = '#6c757d';
+  } else {
+    table.classList.add('debug-mode');
+    debugStatus.textContent = 'โหมด Debug - แสดงไอคอนแก้ไขทั้งหมด';
+    debugStatus.style.color = '#e74a3b';
+  }
+}
+
+function updateKPISummary(data) {
+    const total = data.length;
+    const active = data.filter(row => row[8] === 'Active').length;
+    const completed = data.filter(row => row[8] === 'Completed').length;
+    const atRisk = data.filter(row => row[8] === 'At Risk').length;
+    
+    $('#kpiSummary').html(`
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-top: 20px;">
+            <div style="background: #4e73df; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: bold;">${total}</div>
+                <div>ตัวชี้วัดทั้งหมด</div>
+            </div>
+            <div style="background: #1cc88a; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: bold;">${active}</div>
+                <div>สถานะ Active</div>
+            </div>
+            <div style="background: #36b9cc; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: bold;">${completed}</div>
+                <div>สถานะ Completed</div>
+            </div>
+            <div style="background: #f6c23e; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: bold;">${atRisk}</div>
+                <div>สถานะ At Risk</div>
+            </div>
+        </div>
+    `);
+}
+
+    function showKPIFilter() {
+        const filterSection = document.getElementById('kpiFilter');
+        filterSection.style.display = filterSection.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function filterKPI() {
+        console.log('Filtering KPI data...');
+    }
+
+    function exportKPIData() {
+        $('#kpiLoading').show();
+        
+        google.script.run
+            .withSuccessHandler(function(result) {
+                $('#kpiLoading').hide();
+                if (result.success) {
+                    // สร้าง CSV และดาวน์โหลด
+                    const csvContent = result.data.map(row => 
+                        row.map(cell => `"${cell}"`).join(',')
+                    ).join('\n');
+                    
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = 'kpi_data.csv';
+                    link.click();
+                    
+                    $('#kpiTableContainer').html('<div class="result-box success">✅ Export ข้อมูลเรียบร้อยแล้ว</div>');
+                }
+            })
+            .getKPIData();
+    }
+
+    // Settings Functions
+    function testSheetConnection() {
+        $('#settingsResult').html('<div class="result-box info">🔄 กำลังทดสอบการเชื่อมต่อ...</div>');
+        
+        const sheetId = document.getElementById('sheetId').value;
+        
+        google.script.run
+            .withSuccessHandler(function(result) {
+                if (result.success) {
+                    $('#settingsResult').html(`
+                        <div class="result-box success">
+                            <strong>✅ เชื่อมต่อสำเร็จ!</strong><br>
+                            พบข้อมูล ${result.count} แถว
+                        </div>
+                    `);
+                } else {
+                    $('#settingsResult').html(`
+                        <div class="result-box error">
+                            <strong>❌ ไม่สามารถเชื่อมต่อได้</strong><br>
+                            ${result.error}
+                        </div>
+                    `);
+                }
+            })
+            .withFailureHandler(function(error) {
+                $('#settingsResult').html(`
+                    <div class="result-box error">
+                        <strong>❌ เกิดข้อผิดพลาด</strong><br>
+                        ${error}
+                    </div>
+                `);
+            })
+            .testSheetConnection(sheetId);
+    }
+
+    function exportAllData() {
+        $('#settingsResult').html('<div class="result-box info">📥 กำลังเตรียมข้อมูลสำหรับ export...</div>');
+        
+        google.script.run
+            .withSuccessHandler(function(result) {
+                if (result.success) {
+                    // สร้าง CSV และดาวน์โหลด
+                    const csvContent = result.data.map(row => 
+                        row.map(cell => `"${cell}"`).join(',')
+                    ).join('\n');
+                    
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = 'kpi_export_' + new Date().toISOString().split('T')[0] + '.csv';
+                    link.click();
+                    
+                    $('#settingsResult').html(`
+                        <div class="result-box success">
+                            ✅ Export ข้อมูลเรียบร้อยแล้ว
+                        </div>
+                    `);
+                }
+            })
+            .getAllKPIData();
+    }
+
+    function clearCache() {
+        if (confirm('แน่ใจว่าต้องการล้างแคชทั้งหมด?')) {
+            $('#settingsResult').html('<div class="result-box info">🗑️ กำลังล้างแคช...</div>');
+            
+            setTimeout(() => {
+                $('#settingsResult').html(`
+                    <div class="result-box success">
+                        ✅ ล้างแคชเรียบร้อยแล้ว
+                    </div>
+                `);
+            }, 1000);
+        }
+    }
+
+    function resetSettings() {
+        if (confirm('แน่ใจว่าต้องการคืนค่าการตั้งค่าเริ่มต้น?')) {
+            document.getElementById('systemName').value = 'KPI Management System';
+            document.getElementById('language').value = 'th';
+            document.getElementById('autoRefresh').checked = true;
+            document.getElementById('sheetName').value = 'Sheet1';
+            document.getElementById('sheetId').value = '';
+            
+            $('#settingsResult').html(`
+                <div class="result-box success">
+                    ✅ คืนค่าการตั้งค่าเรียบร้อยแล้ว
+                </div>
+            `);
+        }
+    }
+
+    // Load settings when page loads
+    $(document).ready(function() {
+        loadSettings();
+    });
+
+    function loadSettings() {
+        const savedSettings = localStorage.getItem('kpiSettings');
+        if (savedSettings) {
+            const settings = JSON.parse(savedSettings);
+            document.getElementById('systemName').value = settings.systemName || 'KPI Management System';
+            document.getElementById('language').value = settings.language || 'th';
+            document.getElementById('autoRefresh').checked = settings.autoRefresh !== false;
+            document.getElementById('sheetName').value = settings.sheetName || 'Sheet1';
+            document.getElementById('sheetId').value = settings.sheetId || '';
+        }
+    }
+
+    // Save settings when changes are made
+    $('#systemName, #language, #sheetName, #sheetId').on('change', function() {
+        saveSettings();
+    });
+
+    $('#autoRefresh').on('change', function() {
+        saveSettings();
+    });
+
+    function saveSettings() {
+        const settings = {
+            systemName: document.getElementById('systemName').value,
+            language: document.getElementById('language').value,
+            autoRefresh: document.getElementById('autoRefresh').checked,
+            sheetName: document.getElementById('sheetName').value,
+            sheetId: document.getElementById('sheetId').value,
+            lastUpdated: new Date().toISOString()
+        };
+        
+        localStorage.setItem('kpiSettings', JSON.stringify(settings));
+        $('#settingsResult').html('<div class="result-box info">💾 บันทึกการตั้งค่าแล้ว</div>');
+        
+        setTimeout(() => {
+            $('#settingsResult').html('');
+        }, 2000);
+    }
+
+    // Initialize
+    $(document).ready(function() {
+        console.log('✅ KPI Management System loaded successfully!');
+        
+        // Close sidebar when clicking on content (mobile)
+        $('#content').on('click', function() {
+            if (window.innerWidth <= 768) {
+                $('#sidebar').removeClass('active');
+            }
+        });
+    });
+    // เพิ่มฟังก์ชันนี้ใน javascript.html
+// แก้ไขฟังก์ชัน updateDashboard
+// แก้ไขฟังก์ชัน updateDashboard
+// แก้ไขฟังก์ชัน updateDashboard
+function updateDashboard(data) {
+    if (!data || data.length === 0) return;
+    
+    // นับจำนวนตาม Type
+    let serviceExcellence = 0;
+    let governanceExcellence = 0;
+    let peopleExcellence = 0;
+    let pppExcellence = 0;
+    let otherTypes = 0;
+    let unspecified = 0;
+    
+    data.forEach(row => {
+        const type = row[4] || ''; // column index 4 คือ Type
+        const typeLower = type.toLowerCase().trim();
+        
+        // ถ้าไม่มี Type หรือเป็นค่าว่าง
+        if (!type || type === '' || type === 'unknown') {
+            unspecified++;
+        }
+        else if (typeLower.includes('service') || typeLower.includes('บริการ')) {
+            serviceExcellence++;
+        } else if (typeLower.includes('governance') || typeLower.includes('กำกับ')) {
+            governanceExcellence++;
+        } else if (typeLower.includes('people') || typeLower.includes('บุคคล')) {
+            peopleExcellence++;
+        } else if (typeLower.includes('pp&p') || typeLower.includes('ppp')) {
+            pppExcellence++;
+        } else {
+            otherTypes++;
+        }
+    });
+    
+    // อัพเดทตัวเลขใน Cards
+    $('#serviceExcellenceCount').text(serviceExcellence);
+    $('#governanceExcellenceCount').text(governanceExcellence);
+    $('#peopleExcellenceCount').text(peopleExcellence);
+    $('#pppExcellenceCount').text(pppExcellence);
+    $('#otherTypeCount').text(otherTypes + unspecified); // รวม otherTypes กับ unspecified
+    
+    // แสดง KPI ล่าสุด (5 รายการ)
+    const recentData = data.slice(0, 5);
+    let recentHtml = '';
+    
+    recentData.forEach(row => {
+        const statusColor = row[8] === 'Active' ? '#1cc88a' : 
+                           row[8] === 'Completed' ? '#36b9cc' : 
+                           row[8] === 'At Risk' ? '#f6c23e' : '#6c757d';
+        
+        recentHtml += `
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee;">
+                <div>
+                    <strong>${row[1] || ''}</strong> - ${row[3] || ''}
+                    <br><small style="color: #6c757d;">${row[4] || 'ไม่ได้ระบุ Type'}</small>
+                </div>
+                <span style="background: ${statusColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                    ${row[8] || ''}
+                </span>
+            </div>
+        `;
+    });
+    
+    $('#recentKPIs').html(recentHtml);
+    
+    // แสดงผลรวมเพื่อตรวจสอบ
+    console.log('KPI Type Summary:');
+    console.log('- Service Excellence:', serviceExcellence);
+    console.log('- Governance Excellence:', governanceExcellence);
+    console.log('- People Excellence:', peopleExcellence);
+    console.log('- PP&P Excellence:', pppExcellence);
+    console.log('- Other Types:', otherTypes);
+    console.log('- Unspecified:', unspecified);
+    console.log('- Total:', serviceExcellence + governanceExcellence + peopleExcellence + pppExcellence + otherTypes + unspecified);
+}
+
+// ปรับฟังก์ชัน loadKPIData ให้อัพเดท Dashboard ด้วย
+function loadKPIData() {
+    $('#kpiLoading').show();
+    $('#kpiTableContainer').html('');
+    $('#dashboardResult').html('<div class="result-box info">🔄 กำลังโหลดข้อมูล...</div>');
+    
+    google.script.run
+        .withSuccessHandler(function(result) {
+            $('#kpiLoading').hide();
+            $('#dashboardResult').html('');
+            
+            if (result.success) {
+                displayKPITable(result.data);
+                updateKPISummary(result.data);
+                updateDashboard(result.data);
+            } else {
+                $('#kpiTableContainer').html(`
+                    <div class="result-box error">
+                        <strong>❌ ไม่สามารถโหลดข้อมูลได้</strong><br>
+                        ${result.error}
+                    </div>
+                `);
+            }
+        })
+        .withFailureHandler(function(error) {
+            $('#kpiLoading').hide();
+            $('#dashboardResult').html('');
+            $('#kpiTableContainer').html(`
+                <div class="result-box error">
+                    <strong>❌ เกิดข้อผิดพลาด</strong><br>
+                    ${error}
+                </div>
+            `);
+        })
+        .getKPIData();
+}
+// เพิ่มฟังก์ชันนี้ใน javascript.html
+function updateKPITypeAnalysis(data) {
+    if (!data || data.length === 0) return;
+    
+    // วิเคราะห์ข้อมูลตาม Type
+    const typeAnalysis = {};
+    
+    data.forEach(row => {
+        const type = row[4] || 'Unknown'; // column index 4 คือ Type
+        const status = row[8] || 'Unknown'; // column index 8 คือ Status
+        
+        if (!typeAnalysis[type]) {
+            typeAnalysis[type] = {
+                total: 0,
+                active: 0,
+                completed: 0,
+                atRisk: 0,
+                other: 0
+            };
+        }
+        
+        typeAnalysis[type].total++;
+        
+        if (status === 'Active') typeAnalysis[type].active++;
+        else if (status === 'Completed') typeAnalysis[type].completed++;
+        else if (status === 'At Risk') typeAnalysis[type].atRisk++;
+        else typeAnalysis[type].other++;
+    });
+    
+    displayKPITypeSummary(typeAnalysis);
+    createKPITypeChart(typeAnalysis);
+}
+
+function displayKPITypeSummary(typeAnalysis) {
+    let html = '';
+    
+    // เรียงลำดับตามจำนวนมากไปน้อย
+    const sortedTypes = Object.entries(typeAnalysis).sort((a, b) => b[1].total - a[1].total);
+    
+    sortedTypes.forEach(([type, stats]) => {
+        const percentage = ((stats.total / Object.values(typeAnalysis).reduce((sum, t) => sum + t.total, 0)) * 100).toFixed(1);
+        
+        html += `
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 10px 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <h4 style="margin: 0; color: #4e73df;">${type}</h4>
+                    <span style="background: #4e73df; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                        ${stats.total} KPI (${percentage}%)
+                    </span>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; font-size: 0.85rem;">
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <div style="width: 8px; height: 8px; background: #1cc88a; border-radius: 50%;"></div>
+                        <span>Active: ${stats.active}</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <div style="width: 8px; height: 8px; background: #36b9cc; border-radius: 50%;"></div>
+                        <span>Completed: ${stats.completed}</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <div style="width: 8px; height: 8px; background: #f6c23e; border-radius: 50%;"></div>
+                        <span>At Risk: ${stats.atRisk}</span>
+                    </div>
+                    ${stats.other > 0 ? `
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <div style="width: 8px; height: 8px; background: #6c757d; border-radius: 50%;"></div>
+                        <span>Other: ${stats.other}</span>
+                    </div>
+                    ` : ''}
+                </div>
+                
+                <!-- Progress Bar -->
+                <div style="margin-top: 8px; background: #e9ecef; border-radius: 10px; height: 6px; overflow: hidden;">
+                    <div style="display: flex; height: 100%;">
+                        <div style="background: #1cc88a; width: ${(stats.active / stats.total) * 100}%;" title="Active"></div>
+                        <div style="background: #36b9cc; width: ${(stats.completed / stats.total) * 100}%;" title="Completed"></div>
+                        <div style="background: #f6c23e; width: ${(stats.atRisk / stats.total) * 100}%;" title="At Risk"></div>
+                        <div style="background: #6c757d; width: ${(stats.other / stats.total) * 100}%;" title="Other"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    $('#kpiTypeSummary').html(html);
+}
+
+function createKPITypeChart(typeAnalysis) {
+    // สร้างแผนภูมิแท่งแบบง่ายๆ ด้วย HTML/CSS
+    const sortedTypes = Object.entries(typeAnalysis).sort((a, b) => b[1].total - a[1].total);
+    
+    let chartHtml = `
+        <div style="margin-top: 20px;">
+            <h4>📊 Distribution by Type</h4>
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px;">
+    `;
+    
+    sortedTypes.forEach(([type, stats]) => {
+        const maxCount = Math.max(...Object.values(typeAnalysis).map(t => t.total));
+        const barWidth = (stats.total / maxCount) * 100;
+        
+        chartHtml += `
+            <div style="margin-bottom: 15px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span style="font-weight: 500;">${type}</span>
+                    <span style="color: #4e73df; font-weight: bold;">${stats.total}</span>
+                </div>
+                <div style="background: #e9ecef; border-radius: 10px; height: 20px; overflow: hidden; position: relative;">
+                    <div style="background: linear-gradient(90deg, #4e73df, #224abe); height: 100%; width: ${barWidth}%; border-radius: 10px;"></div>
+                    <div style="position: absolute; right: 10px; top: 2px; color: white; font-size: 0.8rem; font-weight: bold; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">
+                        ${stats.total}
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    chartHtml += `</div></div>`;
+    $('#kpiTypeChart').html(chartHtml);
+}
+
+// อัพเดทฟังก์ชัน loadKPIData ให้เรียกวิเคราะห์ตาม Type ด้วย
+function loadKPIData() {
+    $('#kpiLoading').show();
+    $('#typeLoading').show();
+    $('#kpiTableContainer').html('');
+    $('#dashboardResult').html('<div class="result-box info">🔄 กำลังโหลดข้อมูล...</div>');
+    
+    google.script.run
+        .withSuccessHandler(function(result) {
+            $('#kpiLoading').hide();
+            $('#typeLoading').hide();
+            $('#dashboardResult').html('');
+            
+            if (result.success) {
+                displayKPITable(result.data);
+                updateKPISummary(result.data);
+                updateDashboard(result.data);
+                updateKPITypeAnalysis(result.data); // เพิ่มบรรทัดนี้
+            } else {
+                $('#kpiTableContainer').html(`
+                    <div class="result-box error">
+                        <strong>❌ ไม่สามารถโหลดข้อมูลได้</strong><br>
+                        ${result.error}
+                    </div>
+                `);
+            }
+        })
+        .withFailureHandler(function(error) {
+            $('#kpiLoading').hide();
+            $('#typeLoading').hide();
+            $('#dashboardResult').html('');
+            $('#kpiTableContainer').html(`
+                <div class="result-box error">
+                    <strong>❌ เกิดข้อผิดพลาด</strong><br>
+                    ${error}
+                </div>
+            `);
+        })
+        .getKPIData();
+}
+// ตัวแปร Global สำหรับ Pagination
+let currentPage = 1;
+let totalPages = 1;
+let pageSize = 25;
+let allKPIData = [];
+let filteredData = [];
+
+// ฟังก์ชันโหลดข้อมูล KPI
+function loadKPIData() {
+    $('#kpiLoading').show();
+    $('#kpiTableContainer').html('');
+    $('#kpiPagination').hide();
+    $('#kpiSummaryBar').hide();
+    
+    google.script.run
+        .withSuccessHandler(function(result) {
+            $('#kpiLoading').hide();
+            if (result.success) {
+                allKPIData = result.data;
+                filteredData = [...allKPIData]; // สำรองข้อมูลสำหรับการ filter
+                currentPage = 1;
+                updatePagination();
+                displayKPITable(getCurrentPageData());
+                updateKPISummary(allKPIData);
+            } else {
+                $('#kpiTableContainer').html(`
+                    <div class="result-box error">
+                        <strong>❌ ไม่สามารถโหลดข้อมูลได้</strong><br>
+                        ${result.error}
+                    </div>
+                `);
+            }
+        })
+        .withFailureHandler(function(error) {
+            $('#kpiLoading').hide();
+            $('#kpiTableContainer').html(`
+                <div class="result-box error">
+                    <strong>❌ เกิดข้อผิดพลาด</strong><br>
+                    ${error}
+                </div>
+            `);
+        })
+        .getKPIData();
+}
+
+// ฟังก์ชันดึงข้อมูลหน้าปัจจุบัน
+function getCurrentPageData() {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    return filteredData.slice(startIndex, endIndex);
+}
+
+// ฟังก์ชันอัพเดท Pagination
+function updatePagination() {
+    totalPages = Math.ceil(filteredData.length / pageSize);
+    
+    // อัพเดท Summary Bar
+    const startRecord = (currentPage - 1) * pageSize + 1;
+    const endRecord = Math.min(currentPage * pageSize, filteredData.length);
+    $('#currentRange').text(`${startRecord}-${endRecord}`);
+    $('#totalRecords').text(filteredData.length);
+    $('#kpiSummaryBar').show();
+    
+    // อัพเดท Pagination Controls
+    $('#currentPage').text(currentPage);
+    $('#totalPages').text(totalPages);
+    
+    // ปุ่มนำทาง
+    $('#firstPage').prop('disabled', currentPage === 1);
+    $('#prevPage').prop('disabled', currentPage === 1);
+    $('#nextPage').prop('disabled', currentPage === totalPages);
+    $('#lastPage').prop('disabled', currentPage === totalPages);
+    
+    // สร้างเลขหน้า
+    const pageNumbersContainer = $('#kpiPagination div:first-child div');
+    pageNumbersContainer.empty();
+    
+    // แสดงเลขหน้า (สูงสุด 5 หน้า)
+    const startPage = Math.max(1, currentPage - 2);
+    const endPage = Math.min(totalPages, startPage + 4);
+    
+    for (let i = startPage; i <= endPage; i++) {
+        const pageButton = $(`<button onclick="goToPage(${i})" 
+            style="padding: 5px 10px; border: 1px solid #ddd; border-radius: 3px; background: ${i === currentPage ? '#4e73df' : 'white'}; color: ${i === currentPage ? 'white' : '#333'};">
+            ${i}
+        </button>`);
+        pageNumbersContainer.append(pageButton);
+    }
+    
+    $('#kpiPagination').show();
+}
+
+// ฟังก์ชันเปลี่ยนหน้า
+function goToPage(page) {
+    if (page < 1 || page > totalPages) return;
+    
+    currentPage = page;
+    displayKPITable(getCurrentPageData());
+    updatePagination();
+    
+    // Scroll ไปด้านบนของตาราง
+    document.getElementById('kpiTableContainer').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ฟังก์ชันเปลี่ยนจำนวนรายการต่อหน้า
+function changePageSize(newSize) {
+    pageSize = parseInt(newSize);
+    currentPage = 1;
+    updatePagination();
+    displayKPITable(getCurrentPageData());
+}
+
+// ฟังก์ชัน Filter ข้อมูล
+function filterKPI() {
+    const typeFilter = $('#filterType').val().toLowerCase();
+    const statusFilter = $('#filterStatus').val().toLowerCase();
+    const projectFilter = $('#filterProject').val().toLowerCase();
+    
+    filteredData = allKPIData.filter(row => {
+        const type = (row[4] || '').toLowerCase();
+        const status = (row[8] || '').toLowerCase();
+        const project = (row[5] || '').toLowerCase();
+        
+        return (!typeFilter || type.includes(typeFilter)) &&
+               (!statusFilter || status.includes(statusFilter)) &&
+               (!projectFilter || project.includes(projectFilter));
+    });
+    
+    currentPage = 1;
+    updatePagination();
+    displayKPITable(getCurrentPageData());
+}
+
+// ฟังก์ชันแสดงตาราง KPI
+function displayKPITable(data) {
+    if (!data || data.length === 0) {
+        $('#kpiTableContainer').html('<div class="result-box info">ไม่พบข้อมูลตัวชี้วัด</div>');
+        return;
+    }
+    
+    let html = `
+        <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; font-size: 0.9rem;">
+            <thead>
+                <tr style="background: #4e73df; color: white;">
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">ID</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Code</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">KPI ID</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">KPI Name</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Type</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Project</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Target</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Current Value</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Status</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Responsible</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+    
+    data.forEach((row, index) => {
+        // กำหนดสีสถานะ
+        let statusColor = '#6c757d'; // default gray
+        let statusText = row[8] || 'Unknown';
+        
+        if (row[8] === 'Active') statusColor = '#1cc88a';
+        else if (row[8] === 'Inactive') statusColor = '#e74a3b';
+        else if (row[8] === 'Completed') statusColor = '#36b9cc';
+        else if (row[8] === 'On Track') statusColor = '#1cc88a';
+        else if (row[8] === 'At Risk') statusColor = '#f6c23e';
+        else if (row[8] === 'Delayed') statusColor = '#e74a3b';
+        
+        html += `
+            <tr style="border-bottom: 1px solid #eee; ${index % 2 === 0 ? 'background: #f8f9fa;' : ''}">
+                <td style="padding: 8px; border: 1px solid #ddd;">${row[0] || ''}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;"><strong>${row[1] || ''}</strong></td>
+                <td style="padding: 8px; border: 1px solid #ddd;">${row[2] || ''}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;"><strong>${row[3] || ''}</strong></td>
+                <td style="padding: 8px; border: 1px solid #ddd;">${row[4] || ''}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">${row[5] || ''}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;"><strong>${row[6] || ''}</strong></td>
+                <td style="padding: 8px; border: 1px solid #ddd;"><strong>${row[7] || ''}</strong></td>
+                <td style="padding: 8px; border: 1px solid #ddd;">
+                    <span style="background: ${statusColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; display: inline-block; min-width: 60px; text-align: center;">
+                        ${statusText}
+                    </span>
+                </td>
+                <td style="padding: 8px; border: 1px solid #ddd;">${row[9] || ''}</td>
+            </tr>
+        `;
+    });
+    
+    html += `</tbody></table>`;
+    $('#kpiTableContainer').html(html);
+}
+// โหลดข้อมูลอัตโนมัติเมื่อเปิด Dashboard
+$(document).ready(function() {
+    console.log('✅ KPI Management System loaded successfully!');
+    
+    // ถ้าอยู่ในหน้า Dashboard ให้โหลดข้อมูลอัตโนมัติ
+    if ($('#dashboard').hasClass('active')) {
+        loadDashboardData();
+    }
+    
+    // Close sidebar when clicking on content (mobile)
+    $('#content').on('click', function() {
+        if (window.innerWidth <= 768) {
+            $('#sidebar').removeClass('active');
+        }
+    });
+});
+
+// ฟังก์ชันโหลดข้อมูลสำหรับ Dashboard
+function loadDashboardData() {
+    $('#kpiChartsLoading').show();
+    $('#kpiChartsContainer').hide();
+    
+    google.script.run
+        .withSuccessHandler(function(result) {
+            $('#kpiChartsLoading').hide();
+            if (result.success) {
+                updateDashboard(result.data);
+                createKPIPerformanceCharts(result.data);
+                $('#kpiChartsContainer').show();
+            } else {
+                $('#kpiChartsContainer').html(`
+                    <div class="result-box error">
+                        <strong>❌ ไม่สามารถโหลดข้อมูลได้</strong><br>
+                        ${result.error}
+                    </div>
+                `).show();
+            }
+        })
+        .withFailureHandler(function(error) {
+            $('#kpiChartsLoading').hide();
+            $('#kpiChartsContainer').html(`
+                <div class="result-box error">
+                    <strong>❌ เกิดข้อผิดพลาด</strong><br>
+                    ${error}
+                </div>
+            `).show();
+        })
+        .getKPIData();
+}
+
+// ฟังก์ชันสร้าง Gauge Chart
+function createKPIPerformanceCharts(data) {
+    if (!data || data.length === 0) return;
+    
+    // วิเคราะห์ข้อมูลตาม Type
+    const typeAnalysis = {};
+    
+    data.forEach(row => {
+        const type = row[4] || 'Other Types';          // column 4 - type
+        const achievement = parseFloat(row[11]) || 0;  // column 11 - Achievement (ที่คำนวณไว้)
+        const isPassed = row[12];                      // column 12 - IsPassed (ที่คำนวณไว้)
+        const passingCriteria = parseFloat(row[8]) || 80; // column 8 - PassingCriteria
+        
+        if (!typeAnalysis[type]) {
+            typeAnalysis[type] = {
+                total: 0,
+                passed: 0,
+                failed: 0,
+                totalAchievement: 0,
+                totalPassingCriteria: 0
+            };
+        }
+        
+        typeAnalysis[type].total++;
+        typeAnalysis[type].totalAchievement += achievement;
+        typeAnalysis[type].totalPassingCriteria += passingCriteria;
+        
+        // นับจำนวนผ่าน/ไม่ผ่าน
+        if (isPassed) {
+            typeAnalysis[type].passed++;
+        } else {
+            typeAnalysis[type].failed++;
+        }
+    });
+    
+    // สร้าง Gauge Chart สำหรับแต่ละ Type
+    const chartsContainer = $('#kpiChartsContainer > div');
+    chartsContainer.empty();
+    
+    Object.entries(typeAnalysis).forEach(([type, stats]) => {
+        if (stats.total > 0) {
+            const avgAchievement = (stats.totalAchievement / stats.total);
+            const avgPassingCriteria = (stats.totalPassingCriteria / stats.total);
+            const passedPercentage = ((stats.passed / stats.total) * 100).toFixed(1);
+            
+            const chartHtml = `
+                <div class="gauge-card">
+                    <div class="gauge-header">
+                        <h4>${type}</h4>
+                        <div class="gauge-badge">${stats.total} KPI</div>
+                    </div>
+                    
+                    <!-- Gauge Chart -->
+                    <div class="gauge-container">
+                        <div class="gauge-background">
+                            <div class="gauge-zone red-zone"></div>
+                            <div class="gauge-zone yellow-zone"></div>
+                            <div class="gauge-zone green-zone"></div>
+                        </div>
+                        <div class="gauge-needle" id="needle-${type.replace(/\s+/g, '-')}"></div>
+                        <div class="gauge-center"></div>
+                        
+                        <!-- Passing Criteria Line -->
+                        <div class="passing-criteria-line" id="criteria-${type.replace(/\s+/g, '-')}" 
+                             style="transform: rotate(${(avgPassingCriteria - 50) * 1.8}deg);"></div>
+                    </div>
+                    
+                    <!-- Percentage Display -->
+                    <div class="gauge-percentage">
+                        <span class="percentage-value">${avgAchievement.toFixed(1)}%</span>
+                        <span class="percentage-label">ความสำเร็จเฉลี่ย</span>
+                        <div class="criteria-label">เกณฑ์ผ่าน: ${avgPassingCriteria.toFixed(1)}%</div>
+                    </div>
+                    
+                    <!-- Performance Stats -->
+                    <div class="performance-stats">
+                        <div class="stat-row">
+                            <span class="stat-label">✅ ผ่าน:</span>
+                            <span class="stat-value">${stats.passed} (${passedPercentage}%)</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">❌ ไม่ผ่าน:</span>
+                            <span class="stat-value">${stats.failed} (${(100 - passedPercentage).toFixed(1)}%)</span>
+                        </div>
+                        <div class="stat-row total-row">
+                            <span class="stat-label">📊 ทั้งหมด:</span>
+                            <span class="stat-value">${stats.total} ตัวชี้วัด</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Performance Level -->
+                    <div class="performance-level" id="level-${type.replace(/\s+/g, '-')}">
+                        กำลังคำนวณ...
+                    </div>
+                </div>
+            `;
+            
+            chartsContainer.append(chartHtml);
+            
+            // สร้าง Gauge Chart
+            createGaugeChart(type, avgAchievement, avgPassingCriteria);
+        }
+    });
+    
+    $('#kpiChartsContainer').show();
+}
+
+// อัพเดทฟังก์ชันแสดงหน้าเพื่อโหลดข้อมูลอัตโนมัติ
+function showPage(pageName) {
+    console.log('Switching to page:', pageName);
+    
+    // Hide all pages
+    document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+    });
+    
+    // Show selected page
+    document.getElementById(pageName).classList.add('active');
+    
+    // Update active menu item
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active');
+    });
+    event.currentTarget.classList.add('active');
+    
+    // ถ้าเป็นหน้า Dashboard ให้โหลดข้อมูลอัตโนมัติ
+    if (pageName === 'dashboard') {
+        loadDashboardData();
+    }
+    
+    // On mobile, close sidebar after selection
+    if (window.innerWidth <= 768) {
+        toggleSidebar();
+    }
+}
+// ฟังก์ชันสร้าง Gauge Chart
+function createKPIPerformanceCharts(data) {
+    if (!data || data.length === 0) return;
+    
+    // วิเคราะห์ข้อมูลตาม Type
+    const typeAnalysis = {};
+    
+    data.forEach(row => {
+        const type = row[4] || 'Other Types';
+        const currentValue = parseFloat(row[7]) || 0;
+        const targetValue = parseFloat(row[6]) || 1; // 避免除以零
+        
+        if (!typeAnalysis[type]) {
+            typeAnalysis[type] = {
+                total: 0,
+                passed: 0,
+                failed: 0,
+                totalAchievement: 0
+            };
+        }
+        
+        typeAnalysis[type].total++;
+        
+        // คำนวณอัตราความสำเร็จ
+        const achievementRate = targetValue > 0 ? (currentValue / targetValue) * 100 : 0;
+        typeAnalysis[type].totalAchievement += achievementRate;
+        
+        // ตรวจสอบว่าผ่านหรือไม่ผ่าน
+        if (achievementRate >= 80) {
+            typeAnalysis[type].passed++;
+        } else {
+            typeAnalysis[type].failed++;
+        }
+    });
+    
+    // สร้าง Gauge Chart สำหรับแต่ละ Type
+    const chartsContainer = $('#kpiChartsContainer > div');
+    chartsContainer.empty();
+    
+    Object.entries(typeAnalysis).forEach(([type, stats]) => {
+        if (stats.total > 0) {
+            const avgAchievement = (stats.totalAchievement / stats.total);
+            const passedPercentage = ((stats.passed / stats.total) * 100).toFixed(1);
+            
+            const chartHtml = `
+                <div class="gauge-card">
+                    <div class="gauge-header">
+                        <h4>${type}</h4>
+                        <div class="gauge-badge">${stats.total} KPI</div>
+                    </div>
+                    
+                    <!-- Gauge Chart -->
+                    <div class="gauge-container">
+                        <div class="gauge-background">
+                            <div class="gauge-zone red-zone"></div>
+                            <div class="gauge-zone yellow-zone"></div>
+                            <div class="gauge-zone green-zone"></div>
+                        </div>
+                        <div class="gauge-needle" id="needle-${type.replace(/\s+/g, '-')}"></div>
+                        <div class="gauge-center"></div>
+                    </div>
+                    
+                    <!-- Percentage Display -->
+                    <div class="gauge-percentage">
+                        <span class="percentage-value">${avgAchievement.toFixed(1)}%</span>
+                        <span class="percentage-label">ความสำเร็จเฉลี่ย</span>
+                    </div>
+                    
+                    <!-- Performance Stats -->
+                    <div class="performance-stats">
+                        <div class="stat-row">
+                            <span class="stat-label">✅ ผ่าน:</span>
+                            <span class="stat-value">${stats.passed} (${passedPercentage}%)</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">❌ ไม่ผ่าน:</span>
+                            <span class="stat-value">${stats.failed} (${(100 - passedPercentage).toFixed(1)}%)</span>
+                        </div>
+                        <div class="stat-row total-row">
+                            <span class="stat-label">📊 ทั้งหมด:</span>
+                            <span class="stat-value">${stats.total} ตัวชี้วัด</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Performance Level -->
+                    <div class="performance-level" id="level-${type.replace(/\s+/g, '-')}">
+                        กำลังคำนวณ...
+                    </div>
+                </div>
+            `;
+            
+            chartsContainer.append(chartHtml);
+            
+            // สร้าง Gauge Chart
+            createGaugeChart(type, avgAchievement);
+        }
+    });
+    
+    $('#kpiChartsContainer').show();
+}
+
+
+// ฟังก์ชันสร้าง Gauge Chart
+function createGaugeChart(type, achievement, passingCriteria) {
+    const typeId = type.replace(/\s+/g, '-');
+    const needle = document.getElementById(`needle-${typeId}`);
+    const levelElement = document.getElementById(`level-${typeId}`);
+    
+    // กำหนดระดับประสิทธิภาพ
+    let performanceLevel = '';
+    let levelColor = '';
+    let rotation = 0;
+    
+    if (achievement >= passingCriteria) {
+        performanceLevel = 'ผ่านเกณฑ์ 🎯';
+        levelColor = '#1cc88a';
+        rotation = (achievement - 50) * 1.8;
+    } else if (achievement >= (passingCriteria * 0.8)) {
+        performanceLevel = 'ใกล้เกณฑ์ ⚡';
+        levelColor = '#f6c23e';
+        rotation = (achievement - 50) * 1.8;
+    } else {
+        performanceLevel = 'ต่ำกว่าเกณฑ์ 🚨';
+        levelColor = '#e74a3b';
+        rotation = (achievement - 50) * 1.8;
+    }
+    
+    // จำกัดการหมุนระหว่าง -90 ถึง 90 องศา
+    rotation = Math.max(-90, Math.min(90, rotation));
+    
+    // อัพเดทเข็มและระดับ
+    needle.style.transform = `rotate(${rotation}deg)`;
+    levelElement.textContent = performanceLevel;
+    levelElement.style.color = levelColor;
+    levelElement.style.fontWeight = 'bold';
+}
+// ฟังก์ชันล็อกอิน
+function performLogin() {
+    const email = document.getElementById('loginEmail').value;
+    const password = document.getElementById('loginPassword').value;
+    
+    if (!email || !password) {
+        showLoginResult('กรุณากรอกอีเมลและรหัสผ่าน', 'error');
+        return;
+    }
+    
+    showLoginResult('กำลังเข้าสู่ระบบ...', 'info');
+    
+    google.script.run
+        .withSuccessHandler(function(result) {
+            if (result.success) {
+                showLoginResult('✅ ล็อกอินสำเร็จ! กำลังโหลด...', 'success');
+                setTimeout(() => {
+                    showMainApp();
+                    loadDashboardData();
+                }, 1000);
+            } else {
+                showLoginResult('❌ ' + result.error, 'error');
+            }
+        })
+        .withFailureHandler(function(error) {
+            showLoginResult('❌ เกิดข้อผิดพลาด: ' + error, 'error');
+        })
+        .loginUser(email, password);
+}
+
+// ฟังก์ชันแสดงแอปหลักหลังจากล็อกอิน
+// function showMainApp() {
+//     document.getElementById('loginPage').style.display = 'none';
+//     document.getElementById('appContainer').style.display = 'block';
+// }
+
+// ฟังก์ชันล็อกเอ้าท์
+function logoutUser() {
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (result.success) {
+        // รีเซ็ต Topbar
+        const userMenu = document.querySelector('.user-menu');
+        userMenu.innerHTML = `
+          <span id="userName">ผู้ใช้ทั่วไป</span>
+          <button onclick="showLoginPopup('dashboard')" class="login-btn">🔐 ล็อกอิน</button>
+        `;
+        
+        // กลับไปหน้า Dashboard
+        showPage('dashboard');
+      }
+    })
+    .logoutUser();
+}
+
+// ฟังก์ชันตรวจสอบการล็อกอินเมื่อโหลดหน้า
+// function checkAuthentication() {
+//     google.script.run
+//         .withSuccessHandler(function(result) {
+//             if (result.success) {
+//                 showMainApp();
+//                 // โหลดข้อมูลตามหน้าที่ active
+//                 const activePage = document.querySelector('.page.active').id;
+//                 if (activePage === 'dashboard') {
+//                     loadDashboardData();
+//                 } else if (activePage === 'kpi') {
+//                     loadKPIData();
+//                 }
+//             } else {
+//                 document.getElementById('appContainer').style.display = 'none';
+//                 document.getElementById('loginPage').style.display = 'block';
+//             }
+//         })
+//         .getCurrentUser();
+// }
+
+// ฟังก์ชันแสดงผลล็อกอิน
+function showLoginResult(message, type) {
+    const resultDiv = document.getElementById('loginResult');
+    const bgColor = type === 'error' ? '#f8d7da' : 
+                   type === 'success' ? '#d4edda' : '#e6f3ff';
+    const textColor = type === 'error' ? '#721c24' : 
+                     type === 'success' ? '#155724' : '#004085';
+    
+    resultDiv.innerHTML = `
+        <div style="padding: 12px; background: ${bgColor}; color: ${textColor}; border-radius: 5px; text-align: center;">
+            ${message}
+        </div>
+    `;
+}
+
+// ตรวจสอบการล็อกอินเมื่อโหลดหน้า
+$(document).ready(function() {
+    console.log('✅ KPI Management System loaded successfully!');
+    
+    // โหลด Dashboard อัตโนมัติเมื่อเปิดหน้า
+    loadDashboardData();
+    
+    // Close sidebar when clicking on content (mobile)
+    $('#content').on('click', function() {
+        if (window.innerWidth <= 768) {
+            $('#sidebar').removeClass('active');
+        }
+    });
+});
+// ฟังก์ชันแสดงป๊อปอัพล็อกอิน
+function showLoginPopup(targetPage) {
+  const popupHtml = `
+    <div id="loginOverlay" class="login-overlay">
+      <div class="login-popup">
+        <div class="popup-header">
+          <h3>🔐 ต้องการล็อกอิน</h3>
+          <button onclick="closeLoginPopup()" class="close-btn">&times;</button>
+        </div>
+        <div class="popup-body">
+          <p>หน้านี้ต้องการการล็อกอินเพื่อเข้าถึง</p>
+          
+          <div class="form-group">
+            <label>อีเมล</label>
+            <input type="email" id="popupEmail" placeholder="อีเมลของคุณ">
+          </div>
+          
+          <div class="form-group">
+            <label>รหัสผ่าน</label>
+            <input type="password" id="popupPassword" placeholder="รหัสผ่าน">
+          </div>
+          
+          <div id="popupLoginResult"></div>
+          
+          <button onclick="performPopupLogin('${targetPage}')" class="login-btn">
+            เข้าสู่ระบบ
+          </button>
+        </div>
+        <div class="popup-footer">
+          <div class="register-section">
+            <span style="color: #6c757d;">ยังไม่มีบัญชี?</span>
+            <button onclick="closeLoginPopup(); showRegisterPopup();" class="register-link">
+              สมัครสมาชิกที่นี่
+            </button>
+          </div>
+          <div class="demo-accounts">
+            <strong>บัญชีทดสอบ:</strong><br>
+            Admin: admin@company.com / 123456<br>
+            Manager: manager@company.com / 123456
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', popupHtml);
+}
+
+// ฟังก์ชันปิดป๊อปอัพ
+function closeLoginPopup() {
+  const overlay = document.getElementById('loginOverlay');
+  if (overlay) {
+    overlay.remove();
+  }
+}
+
+// ฟังก์ชันล็อกอินจากป๊อปอัพ
+// แก้ไขฟังก์ชัน performPopupLogin ให้ debug ได้
+function performPopupLogin(targetPage) {
+  const email = document.getElementById('popupEmail').value;
+  const password = document.getElementById('popupPassword').value;
+  
+  console.log('Login attempt:', email, targetPage);
+  
+  if (!email || !password) {
+    showPopupResult('กรุณากรอกอีเมลและรหัสผ่าน', 'error');
+    return;
+  }
+  
+  showPopupResult('กำลังเข้าสู่ระบบ...', 'info');
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      console.log('Login response:', result);
+      
+      if (result.success) {
+        showPopupResult('✅ ล็อกอินสำเร็จ!', 'success');
+        
+        // อัพเดท Topbar
+        document.getElementById('userName').textContent = result.user.name;
+        
+        // เปลี่ยนปุ่มสมัครสมาชิกและล็อกอินเป็นล็อกเอ้าท์
+        const userMenu = document.querySelector('.user-menu');
+        userMenu.innerHTML = `
+          <span id="userName">${result.user.name} (${result.user.role})</span>
+          <button onclick="logoutUser()" class="logout-btn">🚪 ออกจากระบบ</button>
+        `;
+        
+        setTimeout(() => {
+          closeLoginPopup();
+          console.log('Redirecting to:', targetPage);
+          showPage(targetPage);
+        }, 1000);
+      } else {
+        showPopupResult('❌ ' + result.error, 'error');
+        console.error('Login failed:', result.error);
+      }
+    })
+    .withFailureHandler(function(error) {
+      console.error('Login script error:', error);
+      showPopupResult('❌ เกิดข้อผิดพลาดในการล็อกอิน: ' + error, 'error');
+    })
+    .loginUser(email, password);
+}
+
+// ฟังก์ชันแสดงผลล็อกอินในป๊อปอัพ
+function showPopupResult(message, type) {
+  const resultDiv = document.getElementById('popupLoginResult');
+  const bgColor = type === 'error' ? '#f8d7da' : 
+                 type === 'success' ? '#d4edda' : '#e6f3ff';
+  const textColor = type === 'error' ? '#721c24' : 
+                   type === 'success' ? '#155724' : '#004085';
+  
+  resultDiv.innerHTML = `
+    <div style="padding: 10px; background: ${bgColor}; color: ${textColor}; border-radius: 5px; text-align: center; margin: 10px 0;">
+      ${message}
+    </div>
+  `;
+}
+// แก้ไขฟังก์ชัน showPage
+function showPage(pageName) {
+  console.log('Switching to page:', pageName);
+  
+  // ตรวจสอบหน้าที่ต้องล็อกอิน
+  const protectedPages = ['members', 'profile', 'settings'];
+  
+  if (protectedPages.includes(pageName)) {
+    // ตรวจสอบสิทธิ์
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (result.success) {
+          // มีสิทธิ์ → แสดงหน้า
+          switchToPage(pageName);
+        } else {
+          if (result.requireLogin) {
+            // ต้องล็อกอิน → แสดงป๊อปอัพ
+            showLoginPopup(pageName);
+          } else {
+            // ไม่มีสิทธิ์ → แจ้งเตือน
+            alert(result.error);
+          }
+        }
+      })
+      .withFailureHandler(function(error) {
+        console.error('Error checking permission:', error);
+        alert('เกิดข้อผิดพลาดในการตรวจสอบสิทธิ์');
+      })
+      .checkPagePermission(pageName);
+  } else {
+    // หน้าไม่ต้องล็อกอิน → แสดงเลย
+    switchToPage(pageName);
+  }
+}
+
+// ฟังก์ชันเปลี่ยนหน้า (แยกจากการตรวจสอบสิทธิ์)
+
+function switchToPage(pageName) {
+  console.log('Switching to page:', pageName);
+  
+  // Hide all pages
+  document.querySelectorAll('.page').forEach(page => {
+    page.classList.remove('active');
+  });
+  
+  // Show selected page
+  document.getElementById(pageName).classList.add('active');
+  
+  // Update active menu item (แก้ไขบรรทัดนี้)
+  document.querySelectorAll('.menu-item').forEach(item => {
+    item.classList.remove('active');
+  });
+  
+  // ค้นหา menu-item ที่ตรงกับหน้า
+  const menuItems = document.querySelectorAll('.menu-item');
+  for (let item of menuItems) {
+    if (item.getAttribute('onclick')?.includes(pageName)) {
+      item.classList.add('active');
+      break;
+    }
+  }
+  
+  // Load data if needed
+  if (pageName === 'dashboard') {
+    loadDashboardData();
+  } else if (pageName === 'kpi') {
+    loadKPIData();
+  } else if (pageName === 'profile') {
+    loadProfileData(); // โหลดข้อมูลโปรไฟล์
+  }
+  
+  // On mobile, close sidebar after selection
+  if (window.innerWidth <= 768) {
+    toggleSidebar();
+  }
+}
+// ฟังก์ชันแสดง/ซ่อน Tab
+function showTab(tabName) {
+    // ซ่อนทั้งหมด
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    // แสดง tab ที่เลือก
+    document.getElementById(tabName).classList.add('active');
+    event.currentTarget.classList.add('active');
+}
+
+// ฟังก์ชันสมัครสมาชิกใหม่
+function registerNewUser() {
+    const userData = {
+        name: document.getElementById('regName').value,
+        lastName: document.getElementById('regLastName').value,
+        email: document.getElementById('regEmail').value,
+        position: document.getElementById('regPosition').value,
+        password: document.getElementById('regPassword').value
+    };
+    
+    const confirmPassword = document.getElementById('regConfirmPassword').value;
+    
+    // Validate
+    if (!userData.name || !userData.lastName || !userData.email || !userData.password) {
+        showRegisterResult('กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
+        return;
+    }
+    
+    if (userData.password.length < 6) {
+        showRegisterResult('รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร', 'error');
+        return;
+    }
+    
+    if (userData.password !== confirmPassword) {
+        showRegisterResult('รหัสผ่านไม่ตรงกัน', 'error');
+        return;
+    }
+    
+    if (!isValidEmail(userData.email)) {
+        showRegisterResult('รูปแบบอีเมลไม่ถูกต้อง', 'error');
+        return;
+    }
+    
+    showRegisterResult('กำลังสมัครสมาชิก...', 'info');
+    
+    google.script.run
+        .withSuccessHandler(function(result) {
+            if (result.success) {
+                showRegisterResult('✅ ' + result.message, 'success');
+                // Clear form
+                document.getElementById('registerForm').reset();
+                // โหลดข้อมูลสมาชิกใหม่
+                setTimeout(() => {
+                    showTab('userList');
+                    loadUsers();
+                }, 2000);
+            } else {
+                showRegisterResult('❌ ' + result.error, 'error');
+            }
+        })
+        .withFailureHandler(function(error) {
+            showRegisterResult('❌ เกิดข้อผิดพลาด: ' + error, 'error');
+        })
+        .registerUser(userData);
+}
+
+// ฟังก์ชันตรวจสอบอีเมล
+function isValidEmail(email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+}
+
+// ฟังก์ชันแสดงผลการสมัคร
+function showRegisterResult(message, type) {
+    const resultDiv = document.getElementById('registerResult');
+    const bgColor = type === 'error' ? '#f8d7da' : 
+                   type === 'success' ? '#d4edda' : '#e6f3ff';
+    const textColor = type === 'error' ? '#721c24' : 
+                     type === 'success' ? '#155724' : '#004085';
+    
+    resultDiv.innerHTML = `
+        <div style="padding: 15px; background: ${bgColor}; color: ${textColor}; border-radius: 8px; text-align: center; margin: 15px 0;">
+            ${message}
+        </div>
+    `;
+}
+
+// อัพเดทฟังก์ชัน loadUsers ให้ใช้ getAllUsers
+function loadUsers() {
+  console.log('Loading users...');
+  $('#usersLoading').show();
+  $('#usersTableContainer').html('');
+  $('#usersSummary').html('');
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      console.log('Users load response:', result);
+      $('#usersLoading').hide();
+      
+      if (result.success) {
+        if (result.data && result.data.length > 0) {
+          console.log('Displaying users table with', result.data.length, 'users');
+          displayUsersTable(result.data);
+          updateUsersSummary(result.data);
+        } else {
+          console.log('No users data to display');
+          $('#usersTableContainer').html(`
+            <div class="result-box info">
+              <strong>ℹ️ ไม่พบข้อมูลสมาชิก</strong><br>
+              ยังไม่มีสมาชิกในระบบ หรือไม่พบข้อมูลใน Sheet users
+            </div>
+          `);
+        }
+      } else {
+        console.error('Failed to load users:', result.error);
+        $('#usersTableContainer').html(`
+          <div class="result-box error">
+            <strong>❌ ไม่สามารถโหลดข้อมูลผู้ใช้ได้</strong><br>
+            ${result.error}
+          </div>
+        `);
+      }
+    })
+    .withFailureHandler(function(error) {
+      console.error('Users load script error:', error);
+      $('#usersLoading').hide();
+      $('#usersTableContainer').html(`
+        <div class="result-box error">
+          <strong>❌ เกิดข้อผิดพลาด</strong><br>
+          ${error}
+        </div>
+      `);
+    })
+    .getAllUsers();
+}
+// ฟังก์ชันแสดงป๊อปอัพสมัครสมาชิก
+function showRegisterPopup() {
+  const popupHtml = `
+    <div id="registerOverlay" class="login-overlay">
+      <div class="login-popup" style="max-width: 450px;">
+        <div class="popup-header">
+          <h3>📝 สมัครสมาชิกใหม่</h3>
+          <button onclick="closeRegisterPopup()" class="close-btn">&times;</button>
+        </div>
+        <div class="popup-body">
+          <p>กรอกข้อมูลเพื่อสร้างบัญชีผู้ใช้ใหม่</p>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label>ชื่อ</label>
+              <input type="text" id="popupRegName" placeholder="ชื่อ">
+            </div>
+            <div class="form-group">
+              <label>นามสกุล</label>
+              <input type="text" id="popupRegLastName" placeholder="นามสกุล">
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label>อีเมล</label>
+            <input type="email" id="popupRegEmail" placeholder="อีเมล">
+          </div>
+          
+          <div class="form-group">
+            <label>ตำแหน่ง</label>
+            <input type="text" id="popupRegPosition" placeholder="ตำแหน่ง (ไม่จำเป็น)">
+          </div>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label>รหัสผ่าน</label>
+              <input type="password" id="popupRegPassword" placeholder="รหัสผ่าน">
+            </div>
+            <div class="form-group">
+              <label>ยืนยันรหัสผ่าน</label>
+              <input type="password" id="popupRegConfirmPassword" placeholder="ยืนยันรหัสผ่าน">
+            </div>
+          </div>
+          
+          <div id="popupRegisterResult"></div>
+          
+          <button onclick="performPopupRegister()" class="register-submit-btn">
+            💾 สมัครสมาชิก
+          </button>
+        </div>
+        <div class="popup-footer">
+          <div class="login-section">
+            <span style="color: #6c757d;">มีบัญชีแล้ว?</span>
+            <button onclick="closeRegisterPopup(); showLoginPopup('dashboard');" class="login-link">
+              ล็อกอินที่นี่
+            </button>
+          </div>
+          <div class="terms-info">
+            <small style="color: #6c757d;">
+              📝 สมาชิกใหม่จะได้รับสิทธิ์เป็น "user" โดยอัตโนมัติ
+            </small>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', popupHtml);
+}
+
+// ฟังก์ชันปิดป๊อปอัพสมัครสมาชิก
+function closeRegisterPopup() {
+  const overlay = document.getElementById('registerOverlay');
+  if (overlay) {
+    overlay.remove();
+  }
+}
+
+// ฟังก์ชันสมัครสมาชิกจากป๊อปอัพ
+function performPopupRegister() {
+  const userData = {
+    name: document.getElementById('popupRegName').value,
+    lastName: document.getElementById('popupRegLastName').value,
+    email: document.getElementById('popupRegEmail').value,
+    position: document.getElementById('popupRegPosition').value,
+    password: document.getElementById('popupRegPassword').value
+  };
+  
+  const confirmPassword = document.getElementById('popupRegConfirmPassword').value;
+  
+  // Validate
+  if (!userData.name || !userData.lastName || !userData.email || !userData.password) {
+    showPopupRegisterResult('กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
+    return;
+  }
+  
+  if (userData.password.length < 6) {
+    showPopupRegisterResult('รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร', 'error');
+    return;
+  }
+  
+  if (userData.password !== confirmPassword) {
+    showPopupRegisterResult('รหัสผ่านไม่ตรงกัน', 'error');
+    return;
+  }
+  
+  if (!isValidEmail(userData.email)) {
+    showPopupRegisterResult('รูปแบบอีเมลไม่ถูกต้อง', 'error');
+    return;
+  }
+  
+  showPopupRegisterResult('กำลังสมัครสมาชิก...', 'info');
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (result.success) {
+        showPopupRegisterResult('✅ ' + result.message, 'success');
+        // Clear form
+        setTimeout(() => {
+          closeRegisterPopup();
+          // แสดง login popup เพื่อให้ล็อกอินได้เลย
+          showLoginPopup('dashboard');
+        }, 2000);
+      } else {
+        showPopupRegisterResult('❌ ' + result.error, 'error');
+      }
+    })
+    .withFailureHandler(function(error) {
+      showPopupRegisterResult('❌ เกิดข้อผิดพลาด: ' + error, 'error');
+    })
+    .registerUser(userData);
+}
+
+// ฟังก์ชันแสดงผลการสมัครในป๊อปอัพ
+function showPopupRegisterResult(message, type) {
+  const resultDiv = document.getElementById('popupRegisterResult');
+  const bgColor = type === 'error' ? '#f8d7da' : 
+                 type === 'success' ? '#d4edda' : '#e6f3ff';
+  const textColor = type === 'error' ? '#721c24' : 
+                   type === 'success' ? '#155724' : '#004085';
+  
+  resultDiv.innerHTML = `
+    <div style="padding: 10px; background: ${bgColor}; color: ${textColor}; border-radius: 5px; text-align: center; margin: 10px 0;">
+      ${message}
+    </div>
+  `;
+}
+// เพิ่มฟังก์ชันเหล่านี้ใน javascript.html
+
+// ฟังก์ชันตรวจสอบ Session
+function testSession() {
+  console.log('Testing session...');
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      console.log('Session test result:', result);
+      if (result.success) {
+        console.log('Current user:', result.user);
+        // อัพเดท Topbar ถ้ามี session
+        document.getElementById('userName').textContent = result.user.name;
+        const userMenu = document.querySelector('.user-menu');
+        userMenu.innerHTML = `
+          <span id="userName">${result.user.name} (${result.user.role})</span>
+          <button onclick="logoutUser()" class="logout-btn">🚪 ออกจากระบบ</button>
+        `;
+      } else {
+        console.log('No session:', result.error);
+      }
+    })
+    .withFailureHandler(function(error) {
+      console.error('Session test failed:', error);
+    })
+    .getCurrentUser();
+}
+
+// ฟังก์ชัน debug Login
+function debugLogin() {
+  const email = "admin@company.com";
+  const password = "123456";
+  
+  console.log('Debug login with:', email);
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      console.log('Debug login result:', result);
+    })
+    .withFailureHandler(function(error) {
+      console.error('Debug login error:', error);
+    })
+    .loginUser(email, password);
+}
+
+// เรียกทดสอบเมื่อโหลดหน้า
+$(document).ready(function() {
+  console.log('🔧 KPI System Debug Mode');
+  console.log('✅ System loaded successfully!');
+  
+  // ทดสอบ session
+  testSession();
+  
+  // โหลด Dashboard อัตโนมัติเมื่อเปิดหน้า
+  loadDashboardData();
+  
+  // Close sidebar when clicking on content (mobile)
+  $('#content').on('click', function() {
+    if (window.innerWidth <= 768) {
+      $('#sidebar').removeClass('active');
+    }
+  });
+  
+  // เพิ่มปุ่ม debug ใน development (สามารถลบออกได้)
+  const debugHtml = `
+    <div style="position: fixed; bottom: 10px; right: 10px; z-index: 10000;">
+      <button onclick="debugLogin()" style="background: #e74a3b; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 0.7rem;">
+        🐛 Debug Login
+      </button>
+      <button onclick="testSession()" style="background: #36b9cc; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 0.7rem; margin-left: 5px;">
+        🔍 Test Session
+      </button>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', debugHtml);
+});
+// เพิ่มฟังก์ชันโหลดข้อมูลโปรไฟล์
+function loadProfileData() {
+  console.log('Loading profile data...');
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (result.success) {
+        updateProfileDisplay(result.user);
+      } else {
+        console.error('Failed to load profile:', result.error);
+      }
+    })
+    .withFailureHandler(function(error) {
+      console.error('Error loading profile:', error);
+    })
+    .getCurrentUser();
+}
+
+// อัพเดทการแสดงผลโปรไฟล์
+function updateProfileDisplay(user) {
+  console.log('Updating profile with:', user);
+  
+  // อัพเดทฟอร์มโปรไฟล์
+  document.getElementById('profileName').value = user.name || '';
+  document.getElementById('profileLastName').value = user.lastName || '';
+  document.getElementById('profileEmail').value = user.email || '';
+  document.getElementById('profilePosition').value = user.position || '';
+  
+  // อัพเดทแสดงข้อมูล
+  document.getElementById('profileDisplayName').textContent = `${user.name} ${user.lastName}`;
+  document.getElementById('profileDisplayEmail').textContent = user.email;
+  document.getElementById('profileDisplayRole').textContent = user.role;
+  document.getElementById('profileDisplayPosition').textContent = user.position;
+  
+  // อัพเดท avatar
+  const avatar = document.querySelector('.profile-avatar');
+  if (avatar) {
+    avatar.textContent = user.name ? user.name.charAt(0).toUpperCase() : '👤';
+  }
+}
+// แก้ไขฟังก์ชันแสดงตารางผู้ใช้
+function displayUsersTable(data) {
+  console.log('Displaying users table with data:', data);
+  
+  if (!data || data.length === 0) {
+    $('#usersTableContainer').html('<div class="result-box info">ไม่พบข้อมูลสมาชิก</div>');
+    return;
+  }
+  
+  // ตรวจสอบโครงสร้างข้อมูล
+  const firstUser = data[0];
+  console.log('First user structure:', firstUser);
+  
+  let html = `
+    <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; font-size: 0.9rem; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+      <thead>
+        <tr style="background: #4e73df; color: white;">
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">ID</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">ชื่อ-นามสกุล</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">อีเมล</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">ตำแหน่ง</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">สิทธิ์</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">สถานะ</th>
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">จัดการ</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  
+  data.forEach((user, index) => {
+    console.log(`Processing user ${index}:`, user);
+    
+    // ใช้ property names ที่ถูกต้องจาก Sheet
+    const userId = user.id || user.ID || index + 1;
+    const userName = user.name || user.Name || '';
+    const userLastName = user.lastName || user.LastName || '';
+    const userEmail = user.email || user.Email || '';
+    const userPosition = user.position || user.Position || '';
+    const userRole = user.role || user.Role || 'user';
+    const userIsActive = user.isActive !== undefined ? user.isActive : 
+                        user.IsActive !== undefined ? user.IsActive : true;
+    
+    const statusColor = userIsActive ? '#1cc88a' : '#e74a3b';
+    const roleColor = userRole === 'admin' ? '#e74a3b' : 
+                     userRole === 'manager' ? '#f6c23e' : '#36b9cc';
+    
+    html += `
+      <tr style="border-bottom: 1px solid #eee; ${index % 2 === 0 ? 'background: #f8f9fa;' : ''}">
+        <td style="padding: 10px; border: 1px solid #ddd;">${userId}</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">
+          <strong>${userName} ${userLastName}</strong>
+        </td>
+        <td style="padding: 10px; border: 1px solid #ddd;">${userEmail}</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">${userPosition}</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">
+          <span style="background: ${roleColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+            ${userRole}
+          </span>
+        </td>
+        <td style="padding: 10px; border: 1px solid #ddd;">
+          <span style="background: ${statusColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+            ${userIsActive ? 'Active' : 'Inactive'}
+          </span>
+        </td>
+        <td style="padding: 10px; border: 1px solid #ddd;">
+          <button onclick="editUser('${userId}')" style="background: #36b9cc; padding: 4px 8px; font-size: 0.8rem; margin: 2px;">✏️</button>
+          <button onclick="toggleUserStatus('${userId}', ${!userIsActive})" style="background: ${userIsActive ? '#f6c23e' : '#1cc88a'}; padding: 4px 8px; font-size: 0.8rem; margin: 2px;">
+            ${userIsActive ? '⏸️' : '▶️'}
+          </button>
+          <button onclick="deleteUser('${userId}')" style="background: #e74a3b; padding: 4px 8px; font-size: 0.8rem; margin: 2px;">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+  
+  html += `</tbody></table>`;
+  $('#usersTableContainer').html(html);
+  console.log('Users table displayed successfully');
+}
+// เพิ่มฟังก์ชันเหล่านี้ใน javascript.html
+
+// ฟังก์ชันเพิ่ม Debug Tools ในหน้า users
+function addDebugToUsersPage() {
+  // ตรวจสอบว่ามี debug tools อยู่แล้วหรือยัง
+  if (document.getElementById('usersDebugTools')) {
+    return;
+  }
+  
+  const debugHtml = `
+    <div id="usersDebugTools" style="background: #fff3cd; padding: 10px; border-radius: 5px; margin: 10px 0; border: 1px solid #ffeaa7;">
+      <strong>🐛 Debug Tools:</strong>
+      <button onclick="testUsersLoad()" style="background: #fd7e14; color: white; border: none; padding: 5px 10px; border-radius: 3px; margin: 0 5px; font-size: 0.8rem;">
+        Test Users Load
+      </button>
+      <button onclick="checkSheetStructure()" style="background: #6f42c1; color: white; border: none; padding: 5px 10px; border-radius: 3px; margin: 0 5px; font-size: 0.8rem;">
+        Check Sheet Structure
+      </button>
+      <button onclick="clearUsersCache()" style="background: #e74a3b; color: white; border: none; padding: 5px 10px; border-radius: 3px; margin: 0 5px; font-size: 0.8rem;">
+        Clear Cache
+      </button>
+    </div>
+  `;
+  
+  // เพิ่ม debug tools ที่ด้านบนของ userList
+  const userList = document.getElementById('userList');
+  if (userList) {
+    userList.insertAdjacentHTML('afterbegin', debugHtml);
+    console.log('✅ Debug tools added to users page');
+  }
+}
+
+// ฟังก์ชันทดสอบการโหลด users
+function testUsersLoad() {
+  console.log('=== 🧪 TESTING USERS LOAD ===');
+  console.log('Calling loadUsers()...');
+  loadUsers();
+}
+
+// ฟังก์ชันตรวจสอบโครงสร้าง Sheet
+function checkSheetStructure() {
+  console.log('=== 📊 CHECKING SHEET STRUCTURE ===');
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      console.log('📋 Sheet structure result:', result);
+      
+      if (result.success) {
+        console.log('✅ Success:', result.message);
+        console.log('📝 Headers:', result.headers);
+        console.log('👥 User count:', result.count);
+        console.log('🔍 Sample user:', result.data && result.data.length > 0 ? result.data[0] : 'No users');
+        
+        // แสดงผลใน alert
+        alert(`พบ ${result.count} ผู้ใช้\nHeaders: ${result.headers ? result.headers.join(', ') : 'N/A'}\nดูรายละเอียดใน Console (F12)`);
+      } else {
+        console.error('❌ Error:', result.error);
+        alert('Error: ' + result.error);
+      }
+    })
+    .withFailureHandler(function(error) {
+      console.error('❌ Sheet structure check failed:', error);
+      alert('Check failed: ' + error);
+    })
+    .getAllUsers();
+}
+
+// ฟังก์ชันล้าง cache
+function clearUsersCache() {
+  console.log('=== 🗑️ CLEARING USERS CACHE ===');
+  $('#usersTableContainer').html('');
+  $('#usersSummary').html('');
+  console.log('✅ Cache cleared');
+  alert('Cache cleared!');
+}
+
+// ฟังก์ชันตรวจสอบ Session อย่างละเอียด
+function debugSession() {
+  console.log('=== 🔐 DEBUG SESSION ===');
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      console.log('Session debug:', result);
+      if (result.success) {
+        console.log('✅ User logged in:', result.user);
+      } else {
+        console.log('❌ No session:', result.error);
+      }
+    })
+    .getCurrentUser();
+}
+
+// แก้ไขฟังก์ชัน showPage เพื่อเพิ่ม debug tools เมื่อเข้าหน้า users
+function showPage(pageName) {
+  console.log('Switching to page:', pageName);
+  
+  // ตรวจสอบหน้าที่ต้องล็อกอิน
+  const protectedPages = ['members', 'profile', 'settings'];
+  
+  if (protectedPages.includes(pageName)) {
+    // ตรวจสอบสิทธิ์
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (result.success) {
+          // มีสิทธิ์ → แสดงหน้า
+          switchToPage(pageName);
+        } else {
+          if (result.requireLogin) {
+            // ต้องล็อกอิน → แสดงป๊อปอัพ
+            showLoginPopup(pageName);
+          } else {
+            // ไม่มีสิทธิ์ → แจ้งเตือน
+            alert(result.error);
+          }
+        }
+      })
+      .withFailureHandler(function(error) {
+        console.error('Error checking permission:', error);
+        alert('เกิดข้อผิดพลาดในการตรวจสอบสิทธิ์');
+      })
+      .checkPagePermission(pageName);
+  } else {
+    // หน้าไม่ต้องล็อกอิน → แสดงเลย
+    switchToPage(pageName);
+  }
+}
+
+// แก้ไขฟังก์ชัน switchToPage
+function switchToPage(pageName) {
+  console.log('Switching to page:', pageName);
+  
+  // Hide all pages
+  document.querySelectorAll('.page').forEach(page => {
+    page.classList.remove('active');
+  });
+  
+  // Show selected page
+  document.getElementById(pageName).classList.add('active');
+  
+  // Update active menu item
+  document.querySelectorAll('.menu-item').forEach(item => {
+    item.classList.remove('active');
+  });
+  
+  // ค้นหา menu-item ที่ตรงกับหน้า
+  const menuItems = document.querySelectorAll('.menu-item');
+  for (let item of menuItems) {
+    if (item.getAttribute('onclick')?.includes(pageName)) {
+      item.classList.add('active');
+      break;
+    }
+  }
+  
+  // Load data if needed
+  if (pageName === 'dashboard') {
+    loadDashboardData();
+  } else if (pageName === 'kpi') {
+    loadKPIData();
+  } else if (pageName === 'profile') {
+    loadProfileData();
+  } else if (pageName === 'users') {
+    // เพิ่ม debug tools และโหลดข้อมูล users
+    setTimeout(() => {
+      addDebugToUsersPage();
+      loadUsers();
+    }, 100);
+  }
+  
+  // On mobile, close sidebar after selection
+  if (window.innerWidth <= 768) {
+    toggleSidebar();
+  }
+}
+// เพิ่มฟังก์ชัน updateUsersSummary ใน javascript.html
+function updateUsersSummary(data) {
+  console.log('Updating users summary with data:', data);
+  
+  if (!data || data.length === 0) {
+    $('#usersSummary').html(`
+      <div class="result-box info">
+        <strong>ℹ️ ไม่มีข้อมูลสมาชิก</strong>
+      </div>
+    `);
+    return;
+  }
+  
+  const total = data.length;
+  const active = data.filter(user => {
+    const isActive = user.isActive !== undefined ? user.isActive : 
+                    user.IsActive !== undefined ? user.IsActive : true;
+    return isActive === true || isActive === 'TRUE';
+  }).length;
+  
+  const admins = data.filter(user => {
+    const role = user.role || user.Role || 'user';
+    return role === 'admin';
+  }).length;
+  
+  const managers = data.filter(user => {
+    const role = user.role || user.Role || 'user';
+    return role === 'manager';
+  }).length;
+  
+  const users = data.filter(user => {
+    const role = user.role || user.Role || 'user';
+    return role === 'user';
+  }).length;
+  
+  console.log('Users summary:', { total, active, admins, managers, users });
+  
+  $('#usersSummary').html(`
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 20px;">
+      <div style="background: #4e73df; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+        <div style="font-size: 1.5rem; font-weight: bold;">${total}</div>
+        <div>สมาชิกทั้งหมด</div>
+      </div>
+      <div style="background: #1cc88a; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+        <div style="font-size: 1.5rem; font-weight: bold;">${active}</div>
+        <div>สถานะ Active</div>
+      </div>
+      <div style="background: #e74a3b; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+        <div style="font-size: 1.5rem; font-weight: bold;">${admins}</div>
+        <div>ผู้ดูแลระบบ</div>
+      </div>
+      <div style="background: #f6c23e; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+        <div style="font-size: 1.5rem; font-weight: bold;">${managers}</div>
+        <div>ผู้จัดการ</div>
+      </div>
+      <div style="background: #36b9cc; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+        <div style="font-size: 1.5rem; font-weight: bold;">${users}</div>
+        <div>สมาชิกทั่วไป</div>
+      </div>
+    </div>
+  `);
+}
+// เพิ่มฟังก์ชันตรวจสอบข้อมูล Users อย่างละเอียด
+function debugUsersData() {
+  console.log('=== 🔍 DEBUG USERS DATA ===');
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      console.log('Users data debug:', result);
+      
+      if (result.success) {
+        console.log('✅ Data retrieved successfully');
+        console.log('📊 Total users:', result.count);
+        console.log('📋 Headers:', result.headers);
+        
+        if (result.data && result.data.length > 0) {
+          console.log('👥 Users list:');
+          result.data.forEach((user, index) => {
+            console.log(`User ${index + 1}:`, user);
+          });
+          
+          // แสดงข้อมูลในตาราง
+          displayUsersTable(result.data);
+          updateUsersSummary(result.data);
+        } else {
+          console.log('❌ No users data found');
+          $('#usersTableContainer').html(`
+            <div class="result-box error">
+              <strong>❌ ไม่พบข้อมูลผู้ใช้</strong><br>
+              กรุณาตรวจสอบ Sheet "users" และโครงสร้างข้อมูล
+            </div>
+          `);
+        }
+      } else {
+        console.error('❌ Error:', result.error);
+        $('#usersTableContainer').html(`
+          <div class="result-box error">
+            <strong>❌ เกิดข้อผิดพลาด</strong><br>
+            ${result.error}
+          </div>
+        `);
+      }
+    })
+    .withFailureHandler(function(error) {
+      console.error('❌ Debug failed:', error);
+    })
+    .getAllUsers();
+}
+
+// อัพเดทฟังก์ชัน addDebugToUsersPage
+function addDebugToUsersPage() {
+  if (document.getElementById('usersDebugTools')) {
+    return;
+  }
+  
+  const debugHtml = `
+    <div id="usersDebugTools" style="background: #fff3cd; padding: 10px; border-radius: 5px; margin: 10px 0; border: 1px solid #ffeaa7;">
+      <strong>🐛 Debug Tools:</strong>
+      <button onclick="debugUsersData()" style="background: #fd7e14; color: white; border: none; padding: 5px 10px; border-radius: 3px; margin: 0 5px; font-size: 0.8rem;">
+        Debug Users Data
+      </button>
+      <button onclick="testUsersLoad()" style="background: #4e73df; color: white; border: none; padding: 5px 10px; border-radius: 3px; margin: 0 5px; font-size: 0.8rem;">
+        Test Load
+      </button>
+      <button onclick="checkSheetStructure()" style="background: #6f42c1; color: white; border: none; padding: 5px 10px; border-radius: 3px; margin: 0 5px; font-size: 0.8rem;">
+        Check Sheet
+      </button>
+    </div>
+  `;
+  
+  const userList = document.getElementById('userList');
+  if (userList) {
+    userList.insertAdjacentHTML('afterbegin', debugHtml);
+    console.log('✅ Debug tools added to users page');
+  }
+}
+// เพิ่มฟังก์ชันจัดการผู้ใช้ใน javascript.html
+function editUser(userId) {
+    console.log('Editing user:', userId);
+    
+    // หาข้อมูลผู้ใช้จากตาราง
+    const users = document.querySelectorAll('#usersTableContainer tbody tr');
+    let userData = null;
+    
+    users.forEach(row => {
+        const firstCell = row.cells[0];
+        if (firstCell && firstCell.textContent === userId) {
+            userData = {
+                id: userId,
+                name: row.cells[1].querySelector('strong').textContent.split(' ')[0],
+                lastName: row.cells[1].querySelector('strong').textContent.split(' ')[1] || '',
+                email: row.cells[2].textContent,
+                position: row.cells[3].textContent,
+                role: row.cells[4].querySelector('span').textContent.trim(),
+                status: row.cells[5].querySelector('span').textContent.trim()
+            };
+        }
+    });
+    
+    if (userData) {
+        showEditUserForm(userData);
+    } else {
+        alert('ไม่พบข้อมูลผู้ใช้');
+    }
+}
+
+// ฟังก์ชันแสดงฟอร์มแก้ไขผู้ใช้
+function showEditUserForm(userData) {
+    const formHtml = `
+        <div id="editUserOverlay" class="login-overlay">
+            <div class="login-popup" style="max-width: 500px;">
+                <div class="popup-header">
+                    <h3>✏️ แก้ไขข้อมูลสมาชิก</h3>
+                    <button onclick="closeEditUserForm()" class="close-btn">&times;</button>
+                </div>
+                <div class="popup-body">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div class="form-group">
+                            <label><strong>ชื่อ:</strong></label>
+                            <input type="text" id="editUserName" value="${userData.name}" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        </div>
+                        <div class="form-group">
+                            <label><strong>นามสกุล:</strong></label>
+                            <input type="text" id="editUserLastName" value="${userData.lastName}" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><strong>อีเมล:</strong></label>
+                        <input type="email" id="editUserEmail" value="${userData.email}" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><strong>ตำแหน่ง:</strong></label>
+                        <input type="text" id="editUserPosition" value="${userData.position}" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div class="form-group">
+                            <label><strong>สิทธิ์:</strong></label>
+                            <select id="editUserRole" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                                <option value="user" ${userData.role === 'user' ? 'selected' : ''}>User</option>
+                                <option value="manager" ${userData.role === 'manager' ? 'selected' : ''}>Manager</option>
+                                <option value="admin" ${userData.role === 'admin' ? 'selected' : ''}>Admin</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><strong>สถานะ:</strong></label>
+                            <select id="editUserStatus" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                                <option value="active" ${userData.status === 'Active' ? 'selected' : ''}>Active</option>
+                                <option value="inactive" ${userData.status === 'Inactive' ? 'selected' : ''}>Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div style="margin: 20px 0;">
+                        <label style="display: flex; align-items: center; gap: 10px;">
+                            <input type="checkbox" id="editUserResetPassword">
+                            <strong>รีเซ็ตรหัสผ่าน</strong>
+                        </label>
+                        <small style="color: #6c757d;">ถ้าเลือก จะตั้งรหัสผ่านใหม่เป็น "123456"</small>
+                    </div>
+                    
+                    <div id="editUserResult"></div>
+                    
+                    <button onclick="updateUser('${userData.id}')" class="btn-success" style="width: 100%; padding: 12px;">
+                        💾 บันทึกการเปลี่ยนแปลง
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', formHtml);
+}
+
+// ฟังก์ชันปิดฟอร์มแก้ไข
+function closeEditUserForm() {
+    const overlay = document.getElementById('editUserOverlay');
+    if (overlay) {
+        overlay.remove();
+    }
+}
+
+// ฟังก์ชันอัพเดทผู้ใช้
+function updateUser(userId) {
+    const userData = {
+        name: document.getElementById('editUserName').value,
+        lastName: document.getElementById('editUserLastName').value,
+        email: document.getElementById('editUserEmail').value,
+        position: document.getElementById('editUserPosition').value,
+        role: document.getElementById('editUserRole').value,
+        status: document.getElementById('editUserStatus').value,
+        resetPassword: document.getElementById('editUserResetPassword').checked
+    };
+    
+    // Validate
+    if (!userData.name || !userData.lastName || !userData.email) {
+        showEditUserResult('กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
+        return;
+    }
+    
+    showEditUserResult('กำลังอัพเดทข้อมูล...', 'info');
+    
+    google.script.run
+        .withSuccessHandler(function(result) {
+            if (result.success) {
+                showEditUserResult('✅ อัพเดทข้อมูลเรียบร้อยแล้ว', 'success');
+                setTimeout(() => {
+                    closeEditUserForm();
+                    loadUsers(); // โหลดข้อมูลใหม่
+                }, 1500);
+            } else {
+                showEditUserResult('❌ ' + result.error, 'error');
+            }
+        })
+        .withFailureHandler(function(error) {
+            showEditUserResult('❌ เกิดข้อผิดพลาด: ' + error, 'error');
+        })
+        .updateUserData(userId, userData);
+}
+
+// ฟังก์ชันแสดงผลการแก้ไข
+function showEditUserResult(message, type) {
+    const resultDiv = document.getElementById('editUserResult');
+    const bgColor = type === 'error' ? '#f8d7da' : 
+                   type === 'success' ? '#d4edda' : '#e6f3ff';
+    const textColor = type === 'error' ? '#721c24' : 
+                     type === 'success' ? '#155724' : '#004085';
+    
+    resultDiv.innerHTML = `
+        <div style="padding: 10px; background: ${bgColor}; color: ${textColor}; border-radius: 5px; text-align: center; margin: 10px 0;">
+            ${message}
+        </div>
+    `;
+}
+
+// เพิ่มฟังก์ชันอื่นๆ ที่เกี่ยวข้อง
+function toggleUserStatus(userId, newStatus) {
+    const action = newStatus ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
+    if (confirm(`แน่ใจว่าต้องการ${action}ผู้ใช้นี้?`)) {
+        google.script.run
+            .withSuccessHandler(function(result) {
+                if (result.success) {
+                    loadUsers(); // Reload users
+                    alert('✅ เปลี่ยนสถานะผู้ใช้เรียบร้อยแล้ว');
+                } else {
+                    alert('❌ ไม่สามารถเปลี่ยนสถานะได้: ' + result.error);
+                }
+            })
+            .toggleUserStatus(userId, newStatus);
+    }
+}
+
+function deleteUser(userId) {
+    if (confirm('แน่ใจว่าต้องการลบผู้ใช้นี้?')) {
+        google.script.run
+            .withSuccessHandler(function(result) {
+                if (result.success) {
+                    loadUsers(); // Reload users
+                    alert('✅ ลบผู้ใช้เรียบร้อยแล้ว');
+                } else {
+                    alert('❌ ไม่สามารถลบผู้ใช้ได้: ' + result.error);
+                }
+            })
+            .deleteUser(userId);
+    }
+}
+// ฟังก์ชันจัดการ In-line Editing
+function initializeInlineEditing() {
+  const editableCells = document.querySelectorAll('.editable-cell');
+  
+  editableCells.forEach(cell => {
+    cell.addEventListener('click', function(e) {
+      // ป้องกันการ trigger เมื่อคลิกที่ input/select โดยตรง
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
+        return;
+      }
+      
+      startEditing(this);
+    });
+    
+    // สำหรับ input fields
+    const input = cell.querySelector('.edit-input');
+    if (input) {
+      input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          saveEditing(cell);
+        } else if (e.key === 'Escape') {
+          cancelEditing(cell);
+        }
+      });
+      
+      input.addEventListener('blur', function() {
+        saveEditing(cell);
+      });
+    }
+    
+    // สำหรับ select fields
+    const select = cell.querySelector('.status-select');
+    if (select) {
+      select.addEventListener('change', function() {
+        saveEditing(cell);
+      });
+      
+      select.addEventListener('blur', function() {
+        saveEditing(cell);
+      });
+    }
+  });
+}
+
+// เริ่มการแก้ไข
+function startEditing(cell) {
+  const kpiId = cell.getAttribute('data-kpi-id');
+  const field = cell.getAttribute('data-field');
+  
+  // ตรวจสอบสิทธิ์ก่อนเริ่มแก้ไข
+  checkEditPermission(kpiId, field).then(canEdit => {
+    if (!canEdit) {
+      return;
+    }
+  
+    cell.classList.add('editing');
+    
+    const valueDisplay = cell.querySelector('.cell-value');
+    const input = cell.querySelector('.edit-input');
+    const select = cell.querySelector('.status-select');
+    
+    valueDisplay.style.display = 'none';
+    
+    if (input) {
+      input.style.display = 'block';
+      input.focus();
+      input.select();
+    }
+    
+    if (select) {
+      select.style.display = 'block';
+      select.focus();
+    }
+  });
+}
+
+// บันทึกการแก้ไข
+function saveEditing(cell) {
+  const kpiId = cell.getAttribute('data-kpi-id');
+  const field = cell.getAttribute('data-field');
+  const originalValue = cell.getAttribute('data-original-value');
+  
+  let newValue;
+  const input = cell.querySelector('.edit-input');
+  const select = cell.querySelector('.status-select');
+  
+  if (input) {
+    newValue = input.value;
+  } else if (select) {
+    newValue = select.value;
+  }
+  
+  // ตรวจสอบว่าค่าเปลี่ยนแปลงหรือไม่
+  if (newValue === originalValue) {
+    cancelEditing(cell);
+    return;
+  }
+  
+  // แสดง loading
+  const valueDisplay = cell.querySelector('.cell-value');
+  valueDisplay.innerHTML = `กำลังบันทึก... <span class="saving-indicator"></span>`;
+  valueDisplay.style.display = 'block';
+  
+  if (input) input.style.display = 'none';
+  if (select) select.style.display = 'none';
+  
+  cell.classList.remove('editing');
+  
+  // ส่งข้อมูลไปยัง server
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (result.success) {
+        // อัพเดทค่าที่แสดง
+        if (field === 'Status') {
+          valueDisplay.innerHTML = `
+            <span style="background: ${getStatusColor(newValue)}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+              ${newValue}
+            </span>
+          `;
+        } else {
+          valueDisplay.innerHTML = `<strong>${newValue}</strong>`;
+        }
+        
+        // อัพเดท original value
+        cell.setAttribute('data-original-value', newValue);
+        
+        // แสดงข้อความสำเร็จชั่วคราว
+        showTempMessage(cell, '✅ บันทึกเรียบร้อย', 'success');
+        
+        // อัพเดท Dashboard (ถ้าจำเป็น)
+        if (field === 'CurrentValue' || field === 'Status') {
+          updateDashboardFromKPI();
+        }
+        
+      } else {
+        // แสดง error และคืนค่ากลับ
+        valueDisplay.innerHTML = `<strong>${originalValue}</strong>`;
+        showTempMessage(cell, '❌ ' + result.error, 'error');
+      }
+    })
+    .withFailureHandler(function(error) {
+      valueDisplay.innerHTML = `<strong>${originalValue}</strong>`;
+      showTempMessage(cell, '❌ เกิดข้อผิดพลาด: ' + error, 'error');
+    })
+    .updateKPI(kpiId, field, newValue, getCurrentUserEmail());
+}
+
+// ยกเลิกการแก้ไข
+function cancelEditing(cell) {
+  cell.classList.remove('editing');
+  
+  const valueDisplay = cell.querySelector('.cell-value');
+  const input = cell.querySelector('.edit-input');
+  const select = cell.querySelector('.status-select');
+  
+  valueDisplay.style.display = 'block';
+  
+  if (input) {
+    input.style.display = 'none';
+    input.value = cell.getAttribute('data-original-value');
+  }
+  
+  if (select) {
+    select.style.display = 'none';
+  }
+}
+
+// ฟังก์ชันช่วยเหลือ
+function getStatusColor(status) {
+  const colors = {
+    'Active': '#1cc88a',
+    'Completed': '#36b9cc',
+    'At Risk': '#f6c23e',
+    'Delayed': '#e74a3b',
+    'On Hold': '#6c757d'
+  };
+  return colors[status] || '#6c757d';
+}
+
+function showTempMessage(cell, message, type) {
+  const tempMsg = document.createElement('div');
+  tempMsg.style.cssText = `
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: ${type === 'success' ? '#d4edda' : '#f8d7da'};
+    color: ${type === 'success' ? '#155724' : '#721c24'};
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    z-index: 100;
+  `;
+  tempMsg.textContent = message;
+  
+  cell.style.position = 'relative';
+  cell.appendChild(tempMsg);
+  
+  setTimeout(() => {
+    tempMsg.remove();
+  }, 3000);
+}
+
+// ตรวจสอบสิทธิ์การแก้ไข
+function checkEditPermission(kpiId, field) {
+  return new Promise((resolve) => {
+    google.script.run
+      .withSuccessHandler(function(result) {
+        resolve(result.success);
+      })
+      .withFailureHandler(function() {
+        resolve(false);
+      })
+      .checkKPIEditPermission(kpiId, getCurrentUserEmail(), field);
+  });
+}
+
+function getCurrentUserEmail() {
+  // ฟังก์ชันนี้ควร return email ของผู้ใช้ปัจจุบัน
+  // อาจต้องปรับปรุงตามระบบ authentication ของคุณ
+  const userMenu = document.querySelector('.user-menu');
+  if (userMenu) {
+    const userNameSpan = userMenu.querySelector('#userName');
+    if (userNameSpan && userNameSpan.textContent.includes('@')) {
+      return userNameSpan.textContent;
+    }
+  }
+  return 'unknown@example.com';
+}
+
+function viewKPIDetails(kpiId) {
+  alert('ดูรายละเอียด KPI: ' + kpiId);
+  // สามารถพัฒนาต่อได้
+}
+// อัพเดท Dashboard เมื่อ KPI เปลี่ยนแปลง
+function updateDashboardFromKPI() {
+    // โหลดข้อมูล KPI ใหม่และอัพเดท Dashboard
+    loadKPIData();
+}
+// ตรวจสอบว่า CSS โหลดแล้ว
+console.log('Editable cells:', document.querySelectorAll('.editable-cell').length);
+console.log('Edit indicators:', document.querySelectorAll('.edit-indicator').length);
+
+// ตรวจสอบ CSS
+const styles = document.styleSheets;
+console.log('Loaded stylesheets:', styles.length);
+
+// ฟอร์ซแสดงไอคอนชั่วคราว
+document.querySelectorAll('.edit-indicator').forEach(icon => {
+    icon.style.opacity = '1';
+    icon.style.background = '#ffeb3b';
+});
+console.log('🔧 javascript.html กำลังโหลด...');
+
+// ฟังก์ชันตรวจสอบการโหลด
+function checkPageLoad() {
+  console.log('=== 🧪 SYSTEM CHECK ===');
+  console.log('1. jQuery:', typeof $);
+  console.log('2. Google Script:', typeof google?.script?.run);
+  console.log('3. KPI Container:', document.getElementById('kpiTableContainer'));
+  console.log('4. Current Page:', document.querySelector('.page.active')?.id);
+  console.log('5. Editable Cells:', document.querySelectorAll('.editable-cell').length);
+}
+
+// เรียกตรวจสอบเมื่อโหลดหน้า KPI
+function onKPIPageLoad() {
+  console.log('📊 KPI Page Loaded');
+  checkPageLoad();
+  
+  // ถ้ายังไม่เห็นปุ่ม debug ให้สร้าง manual
+  setTimeout(createManualDebug, 1000);
+}
+
+// สร้างปุ่ม debug แบบ manual
+function createManualDebug() {
+  if (!document.getElementById('manualDebugBtn')) {
+    const debugBtn = document.createElement('button');
+    debugBtn.id = 'manualDebugBtn';
+    debugBtn.innerHTML = '🐛 Manual Debug';
+    debugBtn.style.cssText = `
+      position: fixed;
+      top: 70px;
+      right: 20px;
+      background: #e74a3b;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+      z-index: 1000;
+    `;
+    debugBtn.onclick = manualDebug;
+    document.body.appendChild(debugBtn);
+    console.log('✅ Manual Debug Button Created');
+  }
+}
+
+// ฟังก์ชัน debug manual
+function manualDebug() {
+  console.log('=== 🛠️ MANUAL DEBUG ===');
+  
+  // ตรวจสอบตาราง
+  const table = document.querySelector('table');
+  console.log('Table found:', !!table);
+  
+  // ตรวจสอบ editable cells
+  const cells = document.querySelectorAll('td');
+  console.log('Total cells:', cells.length);
+  
+  // เพิ่ม editable class manual
+  cells.forEach((cell, index) => {
+    if (cell.textContent.trim() && !cell.querySelector('.editable-cell')) {
+      const content = cell.innerHTML;
+      cell.innerHTML = `
+        <div class="editable-cell" data-kpi-id="test-${index}" data-field="test" data-original-value="${cell.textContent}">
+          <div class="cell-value">${content}</div>
+          <span class="edit-indicator">✏️</span>
+        </div>
+      `;
+    }
+  });
+  
+  console.log('Editable cells after manual:', document.querySelectorAll('.editable-cell').length);
+  
+  // ฟอร์ซแสดงไอคอน
+  document.querySelectorAll('.edit-indicator').forEach(icon => {
+    icon.style.cssText = `
+      opacity: 1 !important;
+      background: #ffeb3b !important;
+      color: #333 !important;
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      font-size: 0.7rem;
+      padding: 2px 4px;
+      border-radius: 3px;
+    `;
+  });
+}
+// Emergency debug
+console.log('🚨 EMERGENCY DEBUG - javascript.html loaded');
+
+// ฟังก์ชันทดสอบพื้นฐาน
+// function emergencyTest() {
+//     console.log('🔴 EMERGENCY TEST CALLED');
+//     alert('JavaScript ทำงานได้!');
+    
+//     // สร้างปุ่ม manual
+//     const btn = document.createElement('button');
+//     btn.textContent = '🚨 EMERGENCY BUTTON';
+//     btn.style.cssText = `
+//         position: fixed;
+//         top: 100px;
+//         right: 20px;
+//         background: red;
+//         color: white;
+//         padding: 15px;
+//         border: none;
+//         border-radius: 5px;
+//         font-size: 16px;
+//         z-index: 9999;
+//     `;
+//     btn.onclick = function() {
+//         alert('Emergency button clicked!');
+//         console.log('Emergency button worked');
+//     };
+//     document.body.appendChild(btn);
+// }
+
+// รันทันที
+setTimeout(emergencyTest, 1000);
+</script>

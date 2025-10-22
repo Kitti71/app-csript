@@ -1,0 +1,177 @@
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="login-logo">
+                <div class="logo-icon">📊</div>
+                <h2>KPI Management System</h2>
+            </div>
+            <p>กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
+        </div>
+        
+        <form id="loginForm" class="login-form">
+            <div class="form-group">
+                <label for="loginEmail">อีเมล</label>
+                <input type="email" id="loginEmail" placeholder="อีเมลของคุณ" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="loginPassword">รหัสผ่าน</label>
+                <input type="password" id="loginPassword" placeholder="รหัสผ่าน" required>
+            </div>
+            
+            <button type="button" onclick="performLogin()" class="login-btn">
+                <span class="btn-icon">🔐</span>
+                เข้าสู่ระบบ
+            </button>
+        </form>
+        
+        <div id="loginResult" class="login-result"></div>
+        
+        <div class="login-footer">
+            <div class="demo-accounts">
+                <h4>💡 บัญชีทดสอบ:</h4>
+                <div class="account-list">
+                    <div class="account-item">
+                        <strong>Admin:</strong> admin@company.com / 123456
+                    </div>
+                    <div class="account-item">
+                        <strong>Manager:</strong> manager@company.com / 123456
+                    </div>
+                    <div class="account-item">
+                        <strong>User:</strong> user@company.com / 123456
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.login-container {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.login-card {
+    background: white;
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 400px;
+}
+
+.login-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.login-logo {
+    margin-bottom: 15px;
+}
+
+.logo-icon {
+    font-size: 3rem;
+    margin-bottom: 10px;
+}
+
+.login-logo h2 {
+    color: #4e73df;
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.login-header p {
+    color: #6c757d;
+    margin: 0;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #5a5c69;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e3e6f0;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: all 0.3s;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #4e73df;
+    box-shadow: 0 0 0 3px rgba(78, 115, 223, 0.1);
+}
+
+.login-btn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.login-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(78, 115, 223, 0.3);
+}
+
+.btn-icon {
+    font-size: 1.1rem;
+}
+
+.login-result {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.login-footer {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #e3e6f0;
+}
+
+.demo-accounts h4 {
+    margin-bottom: 15px;
+    color: #5a5c69;
+    font-size: 0.9rem;
+}
+
+.account-list {
+    font-size: 0.8rem;
+}
+
+.account-item {
+    padding: 5px 0;
+    color: #6c757d;
+}
+
+.account-item strong {
+    color: #4e73df;
+}
+</style>

@@ -1,0 +1,38 @@
+<div id="sidebar">
+  <div class="sidebar-header">
+    <h3>📊 KPI System</h3>
+    <small>Management Dashboard</small>
+  </div>
+
+  <div class="sidebar-menu">
+    <div class="menu-item active" onclick="showPage('dashboard')">
+      <span>📊</span> Dashboard
+    </div>
+    <div class="menu-item" onclick="showPage('kpi')">
+      <span>📈</span> ตัวชี้วัดทั้งหมด
+    </div>
+    <!-- <div class="menu-item" onclick="showPage('users')">
+      <span>👥</span> User Management
+    </div> -->
+    <!-- เพิ่มเมนูระบบสมาชิก -->
+<div class="menu-item" onclick="showPage('members')">
+  <span>👥</span> ระบบสมาชิก
+  <small class="admin-only">Admin</small>
+</div>
+    <div class="menu-item" onclick="showPage('profile')">
+      <span>👤</span> Profile
+    </div>
+<div class="menu-item" onclick="showPage('settings')">
+  <span>⚙️</span> Settings
+  <small class="admin-only">Admin</small>
+</div>
+    <div class="menu-item" onclick="showPage('help')">
+      <span>🔧</span> Help
+    </div>
+  </div>
+
+  <!-- Desktop menu toggle (hidden on mobile) -->
+  <div style="position: absolute; bottom: 20px; left: 20px;">
+    <button class="menu-toggle desktop" onclick="toggleSidebar()">≡</button>
+  </div>
+</div>

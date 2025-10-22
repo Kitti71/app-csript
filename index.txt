@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <title>KPI Management System</title>
+    <?!= include('css'); ?>
+</head>
+<body>
+  
+    
+    <!-- แสดง Main Application เลย -->
+    <div id="appContainer">
+        <!-- Mobile Top Bar -->
+        <?!= include('topbar'); ?>
+
+        <!-- Sidebar -->
+        <?!= include('sidebar'); ?>
+
+        <!-- Main Content -->
+        <div id="content">
+            <!-- Dynamic Pages -->
+            <div id="dashboard" class="page active">
+                <?!= include('dashboard'); ?>
+            </div>
+            
+            <div id="kpi" class="page">
+                <?!= include('kpi'); ?>
+            </div>
+            
+            <div id="users" class="page">
+                <?!= include('users'); ?>
+            </div>
+            
+            <div id="members" class="page">
+                <?!= include('user'); ?>
+            </div>
+            
+            <div id="profile" class="page">
+                <?!= include('profile'); ?>
+            </div>
+            
+            <div id="settings" class="page">
+                <?!= include('settings'); ?>
+            </div>
+            
+            <div id="help" class="page">
+                <?!= include('help'); ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load JavaScript -->
+    <?!= include('javascript'); ?>
+</body>
+</html>

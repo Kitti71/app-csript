@@ -1,0 +1,400 @@
+<div class="card">
+    <h2>👨‍👩‍👧‍👦 ระบบสมาชิก</h2>
+    <p>จัดการข้อมูลสมาชิกและสิทธิ์การใช้งาน</p>
+    
+    <!-- Action Buttons -->
+    <div style="margin: 20px 0;">
+        <button onclick="showAddMemberForm()" class="btn-success">➕ เพิ่มสมาชิกใหม่</button>
+        <button onclick="loadMembers()" class="btn-info">🔄 โหลดข้อมูลสมาชิก</button>
+        <button onclick="exportMembers()" class="btn-info">📥 Export ข้อมูลสมาชิก</button>
+        <button onclick="showImportForm()" class="btn-info">📤 Import ข้อมูล</button>
+    </div>
+
+    <!-- Add Member Form -->
+    <div id="addMemberForm" style="display: none; background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0;">
+        <h4>➕ เพิ่มสมาชิกใหม่</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 15px 0;">
+            <div>
+                <label><strong>ชื่อ:</strong></label>
+                <input type="text" id="newMemberName" placeholder="ชื่อ" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <div>
+                <label><strong>นามสกุล:</strong></label>
+                <input type="text" id="newMemberLastName" placeholder="นามสกุล" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+        </div>
+        
+        <div style="margin: 15px 0;">
+            <label><strong>อีเมล:</strong></label>
+            <input type="email" id="newMemberEmail" placeholder="อีเมล" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 15px 0;">
+            <div>
+                <label><strong>ตำแหน่ง:</strong></label>
+                <input type="text" id="newMemberPosition" placeholder="ตำแหน่ง" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            <div>
+                <label><strong>แผนก:</strong></label>
+                <input type="text" id="newMemberDepartment" placeholder="แผนก" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 15px 0;">
+            <div>
+                <label><strong>สิทธิ์:</strong></label>
+                <select id="newMemberRole" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    <option value="member">สมาชิก</option>
+                    <option value="manager">ผู้จัดการ</option>
+                    <option value="admin">ผู้ดูแลระบบ</option>
+                </select>
+            </div>
+            <div>
+                <label><strong>วันที่เริ่มงาน:</strong></label>
+                <input type="date" id="newMemberStartDate" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+        </div>
+        
+        <div style="margin: 15px 0;">
+            <label style="display: flex; align-items: center; gap: 10px;">
+                <input type="checkbox" id="newMemberActive" checked>
+                <strong>สถานะ Active</strong>
+            </label>
+        </div>
+        
+        <div>
+            <button onclick="addMember()" class="btn-success">💾 บันทึกสมาชิก</button>
+            <button onclick="hideAddMemberForm()" class="btn-info">ยกเลิก</button>
+        </div>
+    </div>
+
+    <!-- Import Form -->
+    <div id="importForm" style="display: none; background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0;">
+        <h4>📤 Import ข้อมูลสมาชิก</h4>
+        <div style="margin: 15px 0;">
+            <label><strong>เลือกไฟล์ CSV:</strong></label>
+            <input type="file" id="memberFile" accept=".csv" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+        </div>
+        <div style="margin: 15px 0;">
+            <small>รูปแบบไฟล์: ชื่อ,นามสกุล,อีเมล,ตำแหน่ง,แผนก,สิทธิ์,วันที่เริ่มงาน</small>
+        </div>
+        <div>
+            <button onclick="importMembers()" class="btn-success">📤 Import</button>
+            <button onclick="hideImportForm()" class="btn-info">ยกเลิก</button>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 10px 0;">
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px;">
+            <div>
+                <label><strong>ค้นหาสมาชิก:</strong></label>
+                <input type="text" id="searchMember" placeholder="ค้นหาด้วยชื่อ, อีเมล, หรือตำแหน่ง..." 
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" onkeyup="filterMembers()">
+            </div>
+            <div>
+                <label><strong>แผนก:</strong></label>
+                <select id="filterDepartment" onchange="filterMembers()" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    <option value="">ทั้งหมด</option>
+                    <option value="IT">IT</option>
+                    <option value="HR">HR</option>
+                    <option value="Finance">Finance</option>
+                    <option value="Marketing">Marketing</option>
+                </select>
+            </div>
+            <div>
+                <label><strong>สิทธิ์:</strong></label>
+                <select id="filterRole" onchange="filterMembers()" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    <option value="">ทั้งหมด</option>
+                    <option value="member">สมาชิก</option>
+                    <option value="manager">ผู้จัดการ</option>
+                    <option value="admin">ผู้ดูแลระบบ</option>
+                </select>
+            </div>
+            <div style="display: flex; align-items: end;">
+                <button onclick="clearFilters()" class="btn-info" style="white-space: nowrap;">🗑️ ล้างฟิลเตอร์</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="membersLoading" style="display: none; text-align: center; padding: 20px;">
+        <div style="color: #4e73df; font-size: 2rem;">⏳</div>
+        <p>กำลังโหลดข้อมูลสมาชิก...</p>
+    </div>
+
+    <!-- Members Table -->
+    <div id="membersTableContainer" style="overflow-x: auto; margin-top: 20px;"></div>
+
+    <!-- Members Summary -->
+    <div id="membersSummary" style="margin-top: 20px;"></div>
+</div>
+
+<script>
+// Members Management Functions
+function showAddMemberForm() {
+    $('#addMemberForm').show();
+    // ตั้งค่าวันที่เริ่มงานเป็นวันนี้
+    const today = new Date().toISOString().split('T')[0];
+    $('#newMemberStartDate').val(today);
+}
+
+function hideAddMemberForm() {
+    $('#addMemberForm').hide();
+    // Clear form
+    $('#newMemberName').val('');
+    $('#newMemberLastName').val('');
+    $('#newMemberEmail').val('');
+    $('#newMemberPosition').val('');
+    $('#newMemberDepartment').val('');
+    $('#newMemberRole').val('member');
+    $('#newMemberStartDate').val('');
+    $('#newMemberActive').prop('checked', true);
+}
+
+function showImportForm() {
+    $('#importForm').show();
+}
+
+function hideImportForm() {
+    $('#importForm').hide();
+    $('#memberFile').val('');
+}
+
+function loadMembers() {
+    $('#membersLoading').show();
+    $('#membersTableContainer').html('');
+    
+    google.script.run
+        .withSuccessHandler(function(result) {
+            $('#membersLoading').hide();
+            if (result.success) {
+                displayMembersTable(result.data);
+                updateMembersSummary(result.data);
+            } else {
+                $('#membersTableContainer').html(`
+                    <div class="result-box error">
+                        <strong>❌ ไม่สามารถโหลดข้อมูลสมาชิกได้</strong><br>
+                        ${result.error}
+                    </div>
+                `);
+            }
+        })
+        .withFailureHandler(function(error) {
+            $('#membersLoading').hide();
+            $('#membersTableContainer').html(`
+                <div class="result-box error">
+                    <strong>❌ เกิดข้อผิดพลาด</strong><br>
+                    ${error}
+                </div>
+            `);
+        })
+        .getMembersData();
+}
+
+function displayMembersTable(data) {
+    if (!data || data.length === 0) {
+        $('#membersTableContainer').html('<div class="result-box info">ไม่พบข้อมูลสมาชิก</div>');
+        return;
+    }
+    
+    let html = `
+        <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; font-size: 0.9rem;">
+            <thead>
+                <tr style="background: #4e73df; color: white;">
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">ชื่อ-นามสกุล</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">อีเมล</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">ตำแหน่ง</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">แผนก</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">สิทธิ์</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">วันที่เริ่มงาน</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">สถานะ</th>
+                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">จัดการ</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+    
+    data.forEach((member, index) => {
+        const statusColor = member.isActive ? '#1cc88a' : '#e74a3b';
+        const roleColor = member.role === 'admin' ? '#e74a3b' : 
+                         member.role === 'manager' ? '#f6c23e' : '#36b9cc';
+        
+        // จัดรูปแบบวันที่
+        const startDate = member.startDate ? new Date(member.startDate).toLocaleDateString('th-TH') : '-';
+        
+        html += `
+            <tr style="border-bottom: 1px solid #eee; ${index % 2 === 0 ? 'background: #f8f9fa;' : ''}">
+                <td style="padding: 8px; border: 1px solid #ddd;">
+                    <strong>${member.name} ${member.lastName}</strong>
+                </td>
+                <td style="padding: 8px; border: 1px solid #ddd;">${member.email}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">${member.position}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">${member.department || '-'}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">
+                    <span style="background: ${roleColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                        ${member.role}
+                    </span>
+                </td>
+                <td style="padding: 8px; border: 1px solid #ddd;">${startDate}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">
+                    <span style="background: ${statusColor}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">
+                        ${member.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                </td>
+                <td style="padding: 8px; border: 1px solid #ddd;">
+                    <button onclick="editMember('${member.id}')" style="background: #36b9cc; padding: 4px 8px; font-size: 0.8rem; margin: 2px;">✏️</button>
+                    <button onclick="toggleMemberStatus('${member.id}', ${!member.isActive})" style="background: ${member.isActive ? '#f6c23e' : '#1cc88a'}; padding: 4px 8px; font-size: 0.8rem; margin: 2px;">
+                        ${member.isActive ? '⏸️' : '▶️'}
+                    </button>
+                    <button onclick="deleteMember('${member.id}')" style="background: #e74a3b; padding: 4px 8px; font-size: 0.8rem; margin: 2px;">🗑️</button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    html += `</tbody></table>`;
+    $('#membersTableContainer').html(html);
+}
+
+function updateMembersSummary(data) {
+    const total = data.length;
+    const active = data.filter(member => member.isActive).length;
+    const admins = data.filter(member => member.role === 'admin').length;
+    const managers = data.filter(member => member.role === 'manager').length;
+    const members = data.filter(member => member.role === 'member').length;
+    
+    $('#membersSummary').html(`
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 20px;">
+            <div style="background: #4e73df; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: bold;">${total}</div>
+                <div>สมาชิกทั้งหมด</div>
+            </div>
+            <div style="background: #1cc88a; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: bold;">${active}</div>
+                <div>สถานะ Active</div>
+            </div>
+            <div style="background: #e74a3b; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: bold;">${admins}</div>
+                <div>ผู้ดูแลระบบ</div>
+            </div>
+            <div style="background: #f6c23e; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: bold;">${managers}</div>
+                <div>ผู้จัดการ</div>
+            </div>
+            <div style="background: #36b9cc; color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: bold;">${members}</div>
+                <div>สมาชิกทั่วไป</div>
+            </div>
+        </div>
+    `);
+}
+
+function addMember() {
+    const newMember = {
+        name: $('#newMemberName').val(),
+        lastName: $('#newMemberLastName').val(),
+        email: $('#newMemberEmail').val(),
+        position: $('#newMemberPosition').val(),
+        department: $('#newMemberDepartment').val(),
+        role: $('#newMemberRole').val(),
+        startDate: $('#newMemberStartDate').val(),
+        isActive: $('#newMemberActive').is(':checked')
+    };
+    
+    // Validate
+    if (!newMember.name || !newMember.email) {
+        alert('กรุณากรอกชื่อและอีเมล');
+        return;
+    }
+    
+    google.script.run
+        .withSuccessHandler(function(result) {
+            if (result.success) {
+                hideAddMemberForm();
+                loadMembers(); // Reload members
+                alert('✅ เพิ่มสมาชิกเรียบร้อยแล้ว');
+            } else {
+                alert('❌ ไม่สามารถเพิ่มสมาชิกได้: ' + result.error);
+            }
+        })
+        .withFailureHandler(function(error) {
+            alert('❌ เกิดข้อผิดพลาด: ' + error);
+        })
+        .addMember(newMember);
+}
+
+function editMember(memberId) {
+    alert('กำลังแก้ไขสมาชิก ID: ' + memberId);
+    // สามารถพัฒนาต่อได้
+}
+
+function toggleMemberStatus(memberId, newStatus) {
+    const action = newStatus ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
+    if (confirm(`แน่ใจว่าต้องการ${action}สมาชิกนี้?`)) {
+        google.script.run
+            .withSuccessHandler(function(result) {
+                if (result.success) {
+                    loadMembers(); // Reload members
+                    alert('✅ เปลี่ยนสถานะสมาชิกเรียบร้อยแล้ว');
+                } else {
+                    alert('❌ ไม่สามารถเปลี่ยนสถานะได้: ' + result.error);
+                }
+            })
+            .toggleMemberStatus(memberId, newStatus);
+    }
+}
+
+function deleteMember(memberId) {
+    if (confirm('แน่ใจว่าต้องการลบสมาชิกนี้?')) {
+        google.script.run
+            .withSuccessHandler(function(result) {
+                if (result.success) {
+                    loadMembers(); // Reload members
+                    alert('✅ ลบสมาชิกเรียบร้อยแล้ว');
+                } else {
+                    alert('❌ ไม่สามารถลบสมาชิกได้: ' + result.error);
+                }
+            })
+            .deleteMember(memberId);
+    }
+}
+
+function filterMembers() {
+    const searchText = $('#searchMember').val().toLowerCase();
+    const department = $('#filterDepartment').val();
+    const role = $('#filterRole').val();
+    
+    // ในที่นี้ทำการ filter ฝั่ง client ก่อน
+    // สามารถพัฒนาต่อให้ filter ฝั่ง server ได้
+    console.log('Filtering members:', { searchText, department, role });
+}
+
+function clearFilters() {
+    $('#searchMember').val('');
+    $('#filterDepartment').val('');
+    $('#filterRole').val('');
+    filterMembers();
+}
+
+function exportMembers() {
+    alert('กำลังส่งออกข้อมูลสมาชิก...');
+    // สามารถพัฒนาต่อได้
+}
+
+function importMembers() {
+    const fileInput = document.getElementById('memberFile');
+    if (!fileInput.files[0]) {
+        alert('กรุณาเลือกไฟล์');
+        return;
+    }
+    
+    alert('กำลังนำเข้าข้อมูลสมาชิกจากไฟล์...');
+    // สามารถพัฒนาต่อได้
+}
+
+// โหลดข้อมูลสมาชิกเมื่อเปิดหน้า
+$(document).ready(function() {
+    loadMembers();
+});
+</script>
